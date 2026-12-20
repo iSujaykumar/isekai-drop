@@ -55,8 +55,7 @@ class HistoryScreen extends StatelessWidget {
         final isDesktop =
             MediaQuery.sizeOf(context).width >= IdLayout.desktopBreakpoint;
         final subtitle =
-            'Saved on this device only. File contents are never stored'
-            '${showNames ? '; file names are (turn off in Settings)' : '; file names are not saved'}.';
+            'Saved on this device only. File contents are never stored.';
         return PageBody(
           maxWidth: isDesktop ? 960 : null,
           title: 'History',

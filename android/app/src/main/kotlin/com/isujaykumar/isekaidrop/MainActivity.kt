@@ -1149,11 +1149,19 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> "other"
                 }
             }
+            val wm = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+            val wifiApEnabled = try {
+                val method = wm.javaClass.getDeclaredMethod("isWifiApEnabled")
+                method.invoke(wm) == true
+            } catch (_: Exception) {
+                false
+            }
+            out["wifiApEnabled"] = wifiApEnabled
             val info: WifiInfo? = if (Build.VERSION.SDK_INT >= 31) {
                 caps?.transportInfo as? WifiInfo
             } else {
                 @Suppress("DEPRECATION")
-                (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager).connectionInfo
+                wm.connectionInfo
             }
             if (info != null && info.linkSpeed > 0) {
                 out["linkMbps"] = info.linkSpeed

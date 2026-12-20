@@ -308,6 +308,9 @@ class HomeScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          // Extra scroll clearance so footer text never clips behind the
+          // floating bottom navigation bar on mobile.
+          const SizedBox(height: 96),
         ];
         final panel = session;
         if (panel != null && MediaQuery.sizeOf(context).width >= 1040) {

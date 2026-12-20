@@ -304,7 +304,8 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp('Receive files')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Visible to nearby')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Auto-receive')), findsWidgets);
     h.dispose();
   });
 

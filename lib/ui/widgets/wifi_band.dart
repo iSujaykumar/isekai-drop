@@ -112,7 +112,7 @@ class _WifiBandLineState extends State<WifiBandLine> {
           )
         : ('Wi-Fi · $band', false, Icons.wifi);
   }
-  if (m.startsWith('Wi-Fi network')) return ('Wi-Fi', false, Icons.wifi);
+  if (m.startsWith('Wi-Fi network')) return ('On Wi-Fi', false, Icons.wifi);
   return ('Connected to a network', false, Icons.lan_outlined);
 }
 

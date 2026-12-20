@@ -897,14 +897,19 @@ Future<ConnectionInfo> readConnectionInfo() async {
     } catch (e) {
       noteError('network_info', e);
     }
-    // Interfaces used when this phone itself hosts a hotspot.
-    final hosting = has(
-      (i, _) => RegExp(r'^(ap|swlan|softap|wlan1)').hasMatch(i.name),
+    // Only report hotspot when Android confirms tethering/AP is active, or
+    // when an active AP interface exists AND there is no normal Wi-Fi link.
+    final apEnabled = m['wifiApEnabled'] == true;
+    final hasApIface = has(
+      (i, a) =>
+          !a.isLoopback && RegExp(r'^(ap\d|swlan|softap)').hasMatch(i.name),
     );
+    final transport = m['transport'];
+    final hosting = apEnabled || (hasApIface && transport != 'wifi');
     final method = hosting
-        ? 'This phone is sharing a hotspot (likely)'
-        : switch (m['transport']) {
-            'wifi' => 'Wi-Fi network (a router or another device\'s hotspot)',
+        ? 'This phone is sharing a hotspot'
+        : switch (transport) {
+            'wifi' => 'Wi-Fi network',
             'ethernet' => 'Cable network',
             'cellular' => 'Mobile data only - no local Wi-Fi',
             _ => 'No network',
@@ -913,7 +918,7 @@ Future<ConnectionInfo> readConnectionInfo() async {
       method: method,
       linkMbps: (m['linkMbps'] as num?)?.toInt(),
       frequencyMhz: (m['frequencyMhz'] as num?)?.toInt(),
-      ethernet: !hosting && m['transport'] == 'ethernet',
+      ethernet: !hosting && transport == 'ethernet',
       note: hosting
           ? 'Link speed is not reported while this phone hosts the hotspot.'
           : null,

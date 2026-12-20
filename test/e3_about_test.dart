@@ -1,5 +1,3 @@
-// E3 (0.12.1): Settings > About: version + build, key fingerprint, the
-// latest-build link, how to update, and the licences page.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -49,7 +47,7 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('E3: version, build, key, link, update steps, licences', (
+  testWidgets('E3: version, build, key, licences, and no GitHub references', (
     t,
   ) async {
     await pump(t, () async => '27');
@@ -59,14 +57,14 @@ void main() {
       find.textContaining(engine.myFingerprint.substring(0, 8)),
       findsWidgets,
     );
-    expect(find.text(kLatestBuildUrl), findsOneWidget);
-    expect(
-      kLatestBuildUrl,
-      'https://github.com/CAPPY7/isekai-drop/releases/tag/latest-build',
-    );
-    expect(find.text('How to update'), findsOneWidget);
-    expect(find.textContaining('NOT TESTED'), findsWidgets);
-    final lic = find.text('Licences');
+    // Privacy scrub: zero GitHub links or update instructions inside the app.
+    expect(find.textContaining('github'), findsNothing);
+    expect(find.textContaining('GitHub'), findsNothing);
+    expect(find.textContaining('CAPPY7'), findsNothing);
+    expect(find.textContaining('iSujaykumar'), findsNothing);
+    expect(find.text('How to update'), findsNothing);
+
+    final lic = find.text('View licences');
     expect(lic, findsOneWidget);
     final size = t.getSize(
       find.ancestor(
@@ -80,8 +78,8 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
-  testWidgets('E3: a local build says so', (t) async {
+  testWidgets('E3: a local build says Local build', (t) async {
     await pump(t, () async => null);
-    expect(find.text('Build: local build (not from GitHub)'), findsOneWidget);
+    expect(find.text('Local build'), findsOneWidget);
   });
 }

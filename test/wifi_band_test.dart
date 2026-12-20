@@ -52,4 +52,12 @@ void main() {
     expect(find.textContaining('Wi-Fi: 5 GHz, link 1201 Mbps'), findsOneWidget);
     expect(find.textContaining('Use 5 GHz'), findsNothing);
   });
+
+  test('networkStatus shows On Wi-Fi for normal Wi-Fi without band', () {
+    final (label, problem, _) = networkStatus(
+      ConnectionInfo(method: 'Wi-Fi network'),
+    );
+    expect(label, 'On Wi-Fi');
+    expect(problem, isFalse);
+  });
 }
