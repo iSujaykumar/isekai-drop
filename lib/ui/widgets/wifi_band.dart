@@ -126,6 +126,9 @@ class NetworkStatusLine extends StatefulWidget {
   /// For tests: always used when set.
   final Future<ConnectionInfo> Function()? load;
 
+  /// Default platform connection reader (shared with the desktop sidebar).
+  static Future<ConnectionInfo> defaultLoad() => readConnectionInfo();
+
   /// The platform reader, used when [load] is null and
   /// [UiEnv.readPlatform] is on (C6: no environment check).
   final Future<ConnectionInfo> Function() platformLoad;

@@ -32,6 +32,7 @@ class IdColors {
 
   // Dark obsidian surfaces.
   static const Color darkBackground = Color(0xFF0A0A0C);
+  static const Color darkSidebar = Color(0xFF111114);
   static const Color darkSurface = Color(0xFF141417);
   static const Color darkSurfaceRaised = Color(0xFF1D1D22);
   static const Color darkOnSurface = Color(0xFFF5F5F7);
@@ -39,8 +40,9 @@ class IdColors {
 
   // Light neutral surfaces.
   static const Color lightBackground = Color(0xFFF4F4F6);
+  static const Color lightSidebar = Color(0xFFECECF0);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceRaised = Color(0xFFECECF0);
+  static const Color lightSurfaceRaised = Color(0xFFE4E4EA);
   static const Color lightOnSurface = Color(0xFF0F0F12);
   static const Color lightOnSurfaceMuted = Color(0xFF52525B);
 
@@ -160,14 +162,22 @@ class IdTypeSizes {
 class IdLayout {
   IdLayout._();
 
-  /// Widths at or above this use the desktop layout, below it phone/tablet.
-  static const double desktopBreakpoint = 900;
+  /// Widths at or above this use the native desktop sidebar layout.
+  /// Normal Mac/Windows windows stay desktop-native instead of showing a
+  /// phone bottom tab bar.
+  static const double desktopBreakpoint = 680;
 
   /// Minimum size of anything the user taps (accessibility).
   static const double minTouchTarget = 48;
 
-  /// Pages are at most this wide, centred (tablets, landscape, desktop).
+  /// Mobile/narrow max content width.
   static const double maxContentWidth = 600;
+
+  /// Wide desktop container max width (keeps content aligned on 4K displays).
+  static const double desktopMaxWidth = 1080;
+
+  /// Docked desktop sidebar width.
+  static const double sidebarWidth = 228;
 }
 
 class IdMotion {

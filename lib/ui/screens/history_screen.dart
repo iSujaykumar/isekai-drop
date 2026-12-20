@@ -52,14 +52,40 @@ class HistoryScreen extends StatelessWidget {
       builder: (context, _) {
         final list = history.entries;
         final showNames = scope.settings.historyFileNames;
+        final isDesktop =
+            MediaQuery.sizeOf(context).width >= IdLayout.desktopBreakpoint;
+        final subtitle =
+            'Saved on this device only. File contents are never stored'
+            '${showNames ? '; file names are (turn off in Settings)' : '; file names are not saved'}.';
         return PageBody(
+          maxWidth: isDesktop ? 960 : null,
+          title: 'History',
+          subtitle: subtitle,
+          headerTrailing: list.isNotEmpty
+              ? OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: idStatus(context).danger,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  onPressed: () async {
+                    if (await _ask(
+                      context,
+                      'Clear history?',
+                      'All entries will be removed. Your files are not deleted.',
+                    )) {
+                      await history.clear();
+                    }
+                  },
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Clear history'),
+                )
+              : null,
           children: [
-            Text(
-              'Saved on this device only. File contents are never stored'
-              '${showNames ? '; file names are (turn off in Settings)' : '; file names are not saved'}.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: IdSpacing.md),
+            if (!isDesktop) ...[
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: IdSpacing.md),
+            ],
             if (list.isEmpty)
               // 0.11.0 (spec A1): one line, not a whole card.
               const EmptyLine(
@@ -76,9 +102,26 @@ class HistoryScreen extends StatelessWidget {
                         ? Icons.north_east
                         : Icons.south_west,
                   ),
-                  title: Text(
-                    '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
-                  ),
+                  title: isDesktop
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: IdSpacing.sm),
+                            Text(
+                              formatTime(t.createdAt.toLocal()),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        )
+                      : Text(
+                          '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
+                        ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -97,7 +140,7 @@ class HistoryScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Text(formatTime(t.createdAt.toLocal())),
+                      if (!isDesktop) Text(formatTime(t.createdAt.toLocal())),
                     ],
                   ),
                   childrenPadding: const EdgeInsets.fromLTRB(
@@ -173,7 +216,7 @@ class HistoryScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            if (list.isNotEmpty) ...[
+            if (list.isNotEmpty && !isDesktop) ...[
               const SizedBox(height: IdSpacing.sm),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(

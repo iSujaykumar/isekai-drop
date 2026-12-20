@@ -314,28 +314,65 @@ class _FilesScreenState extends State<FilesScreen> {
             ),
           ),
         const SizedBox(height: IdSpacing.sm),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-          onPressed: _picking ? null : _pick,
-          icon: _picking
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.folder_open),
-          label: Text(_picking ? 'Opening...' : 'Pick files'),
-        ),
-        const SizedBox(height: IdSpacing.sm),
-        if (canPickFolder)
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(200, IdLayout.minTouchTarget),
+        if (widget.isDesktop)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: IdSpacing.sm,
+            runSpacing: IdSpacing.sm,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(148, IdLayout.minTouchTarget),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                ),
+                onPressed: _picking ? null : _pick,
+                icon: _picking
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.folder_open, size: 18),
+                label: Text(_picking ? 'Opening...' : 'Pick files'),
+              ),
+              if (canPickFolder)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(156, IdLayout.minTouchTarget),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  ),
+                  onPressed: _picking ? null : _pickFolder,
+                  icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                  label: const Text('Pick a folder'),
+                ),
+            ],
+          )
+        else ...[
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
             ),
-            onPressed: _picking ? null : _pickFolder,
-            icon: const Icon(Icons.create_new_folder_outlined),
-            label: const Text('Pick a folder'),
+            onPressed: _picking ? null : _pick,
+            icon: _picking
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.folder_open),
+            label: Text(_picking ? 'Opening...' : 'Pick files'),
           ),
+          const SizedBox(height: IdSpacing.sm),
+          if (canPickFolder)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(200, IdLayout.minTouchTarget),
+              ),
+              onPressed: _picking ? null : _pickFolder,
+              icon: const Icon(Icons.create_new_folder_outlined),
+              label: const Text('Pick a folder'),
+            ),
+        ],
         const SizedBox(height: IdSpacing.xs),
         Text(
           canPickFolder
@@ -433,11 +470,15 @@ class _FilesScreenState extends State<FilesScreen> {
         // 0.11.0: three steps. The list scrolls; step 3 (Send) sits right
         // under it and stays pinned at the bottom when the list is long.
         return Align(
-          alignment: Alignment.topCenter,
+          alignment: widget.isDesktop ? Alignment.topLeft : Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: widget.maxWidth),
+            constraints: BoxConstraints(
+              maxWidth: widget.isDesktop ? double.infinity : widget.maxWidth,
+            ),
             child: Padding(
-              padding: const EdgeInsets.all(IdSpacing.md),
+              padding: widget.isDesktop
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.all(IdSpacing.md),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

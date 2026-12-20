@@ -130,7 +130,8 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         );
-        return PageBody(
+        final thisDeviceSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             kicker('THIS DEVICE'),
             SectionCard(
@@ -207,6 +208,11 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        );
+        final receivingSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             kicker('RECEIVING'),
             SectionCard(
               child: Column(
@@ -248,6 +254,11 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        );
+        final connectionSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             kicker('CONNECTION'),
             SectionCard(
               child: Column(
@@ -261,6 +272,11 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        );
+        final securitySection = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             kicker('SECURITY'),
             SectionCard(
               child: Column(
@@ -289,6 +305,11 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        );
+        final advancedSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             kicker('ADVANCED'),
             SectionCard(
               child: Column(
@@ -400,6 +421,50 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ],
+        );
+        final wideGrid = MediaQuery.sizeOf(context).width >= 1000;
+        return PageBody(
+          title: 'Settings',
+          subtitle:
+              'Manage this device, transfer speed, privacy, and security.',
+          children: wideGrid
+              ? [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            thisDeviceSection,
+                            const SizedBox(height: IdSpacing.xs),
+                            connectionSection,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: IdSpacing.lg),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            receivingSection,
+                            const SizedBox(height: IdSpacing.xs),
+                            securitySection,
+                            const SizedBox(height: IdSpacing.xs),
+                            advancedSection,
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ]
+              : [
+                  thisDeviceSection,
+                  receivingSection,
+                  connectionSection,
+                  securitySection,
+                  advancedSection,
+                ],
         );
       },
     );

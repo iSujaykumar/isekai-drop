@@ -109,9 +109,12 @@ class SpeedModeSetting extends StatelessWidget {
   }
 }
 
-/// Compact 1-tap switcher pill shown on Home when idle.
+/// Compact 1-tap switcher pill shown on mobile Home or docked desktop sidebar.
 class SpeedModePill extends StatelessWidget {
-  const SpeedModePill({super.key});
+  const SpeedModePill({super.key, this.expand = false});
+
+  /// Full-width style for the bottom of the docked desktop sidebar.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -125,14 +128,15 @@ class SpeedModePill extends StatelessWidget {
         final accent = b == Brightness.dark
             ? IdColors.accentBlue
             : IdColors.linkLight;
-        return Center(
-          child: Semantics(
-            button: true,
-            label:
-                'Speed mode: ${max ? 'Max Speed' : 'Balanced'}. Tap to switch.',
+        final pill = Semantics(
+          button: true,
+          label:
+              'Speed mode: ${max ? 'Max Speed' : 'Balanced'}. Tap to switch.',
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
             child: InkWell(
               key: const ValueKey('speed-mode-pill'),
-              borderRadius: BorderRadius.circular(IdRadii.pill),
+              borderRadius: BorderRadius.circular(expand ? 10 : IdRadii.pill),
               onTap: () {
                 final next = max
                     ? SettingsController.speedBalanced
@@ -144,14 +148,16 @@ class SpeedModePill extends StatelessWidget {
               },
               child: AnimatedContainer(
                 duration: IdMotion.fast,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                padding: EdgeInsets.symmetric(
+                  horizontal: expand ? 12 : 14,
                   vertical: 8,
                 ),
-                constraints: const BoxConstraints(minHeight: 40),
+                constraints: const BoxConstraints(minHeight: 38),
                 decoration: BoxDecoration(
                   color: max ? accent.withValues(alpha: 0.14) : IdGlass.fill(b),
-                  borderRadius: BorderRadius.circular(IdRadii.pill),
+                  borderRadius: BorderRadius.circular(
+                    expand ? 10 : IdRadii.pill,
+                  ),
                   border: Border.all(
                     color: max
                         ? accent.withValues(alpha: 0.45)
@@ -159,7 +165,7 @@ class SpeedModePill extends StatelessWidget {
                   ),
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
                   children: [
                     Icon(
                       max ? Icons.bolt_rounded : Icons.balance_outlined,
@@ -168,19 +174,38 @@ class SpeedModePill extends StatelessWidget {
                           ? accent
                           : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      max ? 'Max Speed' : 'Balanced',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: max
-                            ? Theme.of(context).colorScheme.onSurface
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 7),
+                    if (expand)
+                      Expanded(
+                        child: Text(
+                          max ? 'Max Speed' : 'Balanced',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: max
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      )
+                    else
+                      Text(
+                        max ? 'Max Speed' : 'Balanced',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: max
+                              ? Theme.of(context).colorScheme.onSurface
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
                     const SizedBox(width: 4),
                     Icon(
                       Icons.swap_horiz_rounded,
@@ -193,6 +218,7 @@ class SpeedModePill extends StatelessWidget {
             ),
           ),
         );
+        return expand ? pill : Center(child: pill);
       },
     );
   }

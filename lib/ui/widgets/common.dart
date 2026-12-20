@@ -224,26 +224,81 @@ IconData platformIcon(String p) => switch (p) {
   _ => Icons.computer,
 };
 
-/// Standard page body: scrolls, max width, padding.
+/// Standard page body: scrolls, max width, aligned padding.
+/// On desktop layouts, pass [title] and optional [subtitle] so the page header
+/// ALWAYS lines up cleanly with the left edge of the cards below it.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children, this.maxWidth});
+  const PageBody({
+    super.key,
+    required this.children,
+    this.maxWidth,
+    this.title,
+    this.subtitle,
+    this.headerTrailing,
+  });
 
   final List<Widget> children;
 
   /// Null uses [IdLayout.maxContentWidth]. Pass [double.infinity] for no cap.
   final double? maxWidth;
+  final String? title;
+  final String? subtitle;
+  final Widget? headerTrailing;
 
   @override
   Widget build(BuildContext context) {
-    final cap = maxWidth ?? IdLayout.maxContentWidth;
-    final pad = MediaQuery.sizeOf(context).width < 600
-        ? IdSpacing.md
-        : IdSpacing.lg;
+    final screenW = MediaQuery.sizeOf(context).width;
+    final isDesktop = screenW >= IdLayout.desktopBreakpoint;
+    final cap =
+        maxWidth ??
+        (isDesktop ? IdLayout.desktopMaxWidth : IdLayout.maxContentWidth);
+    final pad = screenW < 600
+        ? const EdgeInsets.all(IdSpacing.md)
+        : isDesktop
+        ? const EdgeInsets.symmetric(horizontal: IdSpacing.xl, vertical: 28)
+        : const EdgeInsets.all(IdSpacing.lg);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: cap),
-        child: ListView(padding: EdgeInsets.all(pad), children: children),
+        child: ListView(
+          padding: pad,
+          children: [
+            if (isDesktop && title != null) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title!,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            subtitle!,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  ?headerTrailing,
+                ],
+              ),
+              const SizedBox(height: IdSpacing.lg),
+            ],
+            ...children,
+          ],
+        ),
       ),
     );
   }

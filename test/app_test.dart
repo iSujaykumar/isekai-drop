@@ -115,9 +115,14 @@ void main() {
     );
   });
 
-  testWidgets('desktop size uses side rail layout', (tester) async {
+  testWidgets('desktop size uses docked sidebar layout', (tester) async {
     await _pump(tester, size: const Size(1400, 900));
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byKey(const ValueKey('desktop-sidebar')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('desktop-activity-panel')),
+      findsOneWidget,
+    );
+    expect(find.text('Ready to send or receive'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
   });
 

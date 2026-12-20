@@ -151,6 +151,7 @@ void main() {
       const Size(320, 720),
       const Size(390, 844),
       const Size(800, 1024),
+      const Size(900, 700),
       const Size(1440, 900),
     ]) {
       final label = '${size.width.toInt()}x${size.height.toInt()}';
@@ -174,9 +175,19 @@ void main() {
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
 
-        if (size.width < 900) {
-          // Verify compact Speed Mode pill on Home
+        if (size.width < 680) {
+          // Verify phone bottom bar + compact Speed Mode pill on Home
+          expect(find.byType(NavigationBar), findsOneWidget);
           expect(find.byKey(const ValueKey('speed-mode-pill')), findsOneWidget);
+        } else {
+          // Desktop: docked sidebar + unified Nearby + Activity panel, no phone bar
+          expect(find.byType(NavigationBar), findsNothing);
+          expect(find.byKey(const ValueKey('desktop-sidebar')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('desktop-activity-panel')),
+            findsOneWidget,
+          );
+          expect(find.text('Ready to send or receive'), findsOneWidget);
         }
 
         // Open Settings and toggle Max Speed, checking required plain-English note

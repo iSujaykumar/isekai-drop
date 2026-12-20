@@ -24,6 +24,9 @@ import 'screens/settings_screen.dart';
 import 'screens/trusted_screen.dart';
 import 'theme/design_tokens.dart';
 import 'widgets/common.dart';
+import 'widgets/desktop_sidebar.dart';
+import 'widgets/device_widgets.dart';
+import 'widgets/radar.dart';
 import 'widgets/wifi_band.dart';
 
 class _Dest {
@@ -494,53 +497,139 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget _desktopHome(double width) {
     final engine = _engine;
     if (engine == null) return const SizedBox.shrink();
-    final showActivity = width >= 1180;
+    final showRightPane = width >= 920;
     return ListenableBuilder(
       listenable: engine,
       builder: (context, _) {
         final n = engine.nearby.length;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        final scheme = Theme.of(context).colorScheme;
+        final mainPane = SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            IdSpacing.xl,
+            28,
+            showRightPane ? IdSpacing.lg : IdSpacing.xl,
+            28,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Send',
+                          'Nearby',
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
-                        const SizedBox(height: IdSpacing.xs),
+                        const SizedBox(height: 4),
                         Text(
                           n == 0
-                              ? 'No devices nearby yet. Drop files, then pick a device.'
-                              : '$n ${n == 1 ? 'device' : 'devices'} nearby on this network.',
+                              ? 'Keep Isekai Drop open on your devices. They appear here automatically.'
+                              : '${formatCount(n, 'device')} nearby. Click a device to send right away.',
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
-                        const SizedBox(height: IdSpacing.sm),
-                        const NetworkStatusLine(),
-                        const SizedBox(height: IdSpacing.sm),
                       ],
                     ),
                   ),
-                  const Expanded(
-                    child: FilesScreen(isDesktop: true, maxWidth: 960),
-                  ),
+                  const SizedBox(width: IdSpacing.sm),
+                  const NetworkStatusLine(),
                 ],
               ),
+              const SizedBox(height: IdSpacing.lg),
+              // Unified Nearby Devices radar / clickable device cards
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IdSpacing.lg,
+                  vertical: IdSpacing.md,
+                ),
+                decoration: BoxDecoration(
+                  color: IdGlass.fill(Theme.of(context).brightness),
+                  borderRadius: BorderRadius.circular(IdRadii.card),
+                  border: Border.all(
+                    color: IdGlass.border(Theme.of(context).brightness),
+                  ),
+                ),
+                child: n == 0
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            const YouRadar(size: 112),
+                            const SizedBox(width: IdSpacing.lg),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Looking for nearby devices',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Devices on the same Wi-Fi or hotspot will show up here for one-click sending.',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${formatCount(n, 'device')} on this network',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: IdSpacing.sm),
+                          for (final d in engine.nearby)
+                            NearbyTile(
+                              device: d,
+                              onTap: () {
+                                final trusted = d.trusted;
+                                pendingSendTarget.value =
+                                    trusted != null && trusted.isTrusted
+                                    ? trusted.id
+                                    : 'nearby:${d.deviceId}';
+                              },
+                            ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: IdSpacing.md),
+              // Compact desktop drop & send card (natural-width buttons)
+              const FilesScreen(isDesktop: true, maxWidth: 960),
+              if (!showRightPane) ...[
+                const SizedBox(height: IdSpacing.md),
+                _ActivityPanel(engine: engine, compact: true),
+              ],
+            ],
+          ),
+        );
+
+        if (!showRightPane) return mainPane;
+
+        final rightWidth = (width * 0.28).clamp(264.0, 380.0);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: mainPane),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 28, IdSpacing.xl, 28),
+              child: SizedBox(
+                width: rightWidth,
+                child: _ActivityPanel(engine: engine),
+              ),
             ),
-            if (showActivity)
-              SizedBox(width: 300, child: _Activity(engine: engine)),
           ],
         );
       },
@@ -610,42 +699,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   backgroundColor: Colors.transparent,
                   body: Row(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
-                        child: Center(
-                          child: _navPill(
-                            child: NavigationRail(
-                              backgroundColor: Colors.transparent,
-                              selectedIndex: barIndex,
-                              onDestinationSelected: _go,
-                              labelType: NavigationRailLabelType.all,
-                              minWidth: 80,
-                              groupAlignment: 0,
-                              useIndicator: false,
-                              destinations: [
-                                for (final d in _dests)
-                                  NavigationRailDestination(
-                                    icon: Tooltip(
-                                      message: d.label,
-                                      child: Icon(d.icon),
-                                    ),
-                                    selectedIcon: Tooltip(
-                                      message: d.label,
-                                      child: Icon(d.selectedIcon),
-                                    ),
-                                    label: Text(d.label),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      DesktopSidebar(
+                        items: [
+                          for (final d in _dests)
+                            DesktopNavItem(d.label, d.icon, d.selectedIcon),
+                        ],
+                        selectedIndex: barIndex,
+                        onSelected: _go,
                       ),
                       Expanded(
                         child: Scaffold(
                           backgroundColor: Colors.transparent,
-                          appBar: title == null
-                              ? null
-                              : AppBar(title: Text(title)),
+                          // Desktop pages render their own aligned headers
+                          // inside the main container (Connect keeps back bar).
+                          appBar: _index == ShellTab.connect
+                              ? AppBar(title: const Text('Connect'))
+                              : null,
                           body: body,
                         ),
                       ),
@@ -687,44 +756,254 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 }
 
-class _Activity extends StatelessWidget {
-  const _Activity({required this.engine});
+class _ActivityPanel extends StatelessWidget {
+  const _ActivityPanel({required this.engine, this.compact = false});
 
   final TransferEngine engine;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
     final jobs = engine.jobs.take(8).toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(8, 20, 20, 20),
-      children: [
-        Text('Activity', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: IdSpacing.sm),
-        if (jobs.isEmpty)
-          Text(
-            'Nothing sending right now.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          )
-        else
-          for (final j in jobs)
-            ListenableBuilder(
-              listenable: j,
-              builder: (context, _) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  '${j.direction == JobDirection.sending ? 'Sending to' : 'Receiving from'} ${j.peerName}',
-                ),
-                subtitle: Text('${(j.progress * 100).round()}%'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => TransferScreen(job: j),
+    final active = jobs.where((j) => j.isActive).toList();
+    final recent = jobs.where((j) => !j.isActive).toList();
+
+    return Container(
+      key: const ValueKey('desktop-activity-panel'),
+      decoration: BoxDecoration(
+        color: IdGlass.fill(b),
+        borderRadius: BorderRadius.circular(IdRadii.card),
+        border: Border.all(color: IdGlass.border(b)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Activity',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
+                ),
+                if (recent.isNotEmpty)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: engine.clearFinishedJobs,
+                    child: const Text('Clear'),
+                  ),
+              ],
+            ),
+          ),
+          Divider(color: IdGlass.border(b), height: 1),
+          if (jobs.isEmpty)
+            compact
+                ? _emptyState(context, scheme)
+                : Expanded(child: Center(child: _emptyState(context, scheme)))
+          else if (compact)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  for (final j in active) _ActivityRow(job: j),
+                  for (final j in recent) _ActivityRow(job: j),
+                ],
+              ),
+            )
+          else
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  for (final j in active) _ActivityRow(job: j),
+                  for (final j in recent) _ActivityRow(job: j),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context, ColorScheme scheme) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: IdGlass.inner(Theme.of(context).brightness),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: IdGlass.border(Theme.of(context).brightness),
+            ),
+          ),
+          child: Icon(
+            Icons.swap_vert_rounded,
+            size: 22,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Ready to send or receive',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Active transfers and recent activity appear here.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    ),
+  );
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({required this.job});
+  final TransferJob job;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final b = Theme.of(context).brightness;
+    final dark = b == Brightness.dark;
+    final accent = dark ? IdColors.accentBlue : IdColors.linkLight;
+    return ListenableBuilder(
+      listenable: job,
+      builder: (context, _) {
+        final pct = (job.progress * 100).round();
+        final speed = job.currentSpeed;
+        final sending = job.direction == JobDirection.sending;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: IdGlass.inner(b),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TransferScreen(job: job),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (job.isActive)
+                          SizedBox(
+                            width: 34,
+                            height: 34,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                CircularProgressIndicator(
+                                  value: job.state == JobState.waiting
+                                      ? null
+                                      : job.progress,
+                                  strokeWidth: 3,
+                                  color: accent,
+                                  backgroundColor: IdGlass.border(b),
+                                ),
+                                Text(
+                                  '$pct%',
+                                  style: const TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Icon(
+                            job.state == JobState.completed
+                                ? Icons.check_circle_outline
+                                : Icons.error_outline,
+                            size: 22,
+                            color: job.state == JobState.completed
+                                ? idStatus(context).success
+                                : idStatus(context).danger,
+                          ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${sending ? 'To' : 'From'} ${job.peerName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              Text(
+                                job.isActive
+                                    ? '${formatBytes(job.bytesDone)} / ${formatBytes(job.totalBytes)}'
+                                          '${speed != null ? ' · ${formatSpeed(speed)}' : ''}'
+                                    : '${jobStatusLabel(job)} · ${formatBytes(job.totalBytes)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (job.isActive) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                            ),
+                            onPressed: () =>
+                                job.paused ? job.resume() : job.pause(),
+                            child: Text(job.paused ? 'Resume' : 'Pause'),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: scheme.error,
+                              minimumSize: const Size(0, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                            ),
+                            onPressed: job.cancel,
+                            child: const Text('Cancel'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
-      ],
+          ),
+        );
+      },
     );
   }
 }
