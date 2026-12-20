@@ -83,6 +83,21 @@ void main() {
       );
     });
 
+    test(
+      'android.yml has a separate debug APK testing job (not published)',
+      () {
+        final s = wf('android.yml');
+        expect(s, contains('  build_debug:\n'));
+        expect(s, contains('name: Build debug APK (for testing)'));
+        expect(s, contains('flutter build apk --debug'));
+        expect(s, contains('name: isekai-drop-android-debug'));
+        final pub = s.substring(s.indexOf('\n  publish:\n'));
+        expect(pub, contains('    needs: [build, ci]\n'));
+        expect(pub, isNot(contains('build_debug')));
+        expect(pub, isNot(contains('app-debug.apk')));
+      },
+    );
+
     test('android-release.yml attaches SHA256SUMS.txt', () {
       final s = wf('android-release.yml');
       expect(s, contains('SHA256SUMS.txt'));
@@ -119,8 +134,8 @@ void main() {
           'v7.0.1',
         ),
         'subosito/flutter-action': (
-          '1a449444c387b1966244ae4d4f8c696479add0b2',
-          'v2.23.0',
+          '65e5822761c45b7f5db6a348c78e39e77e3ff2dc',
+          'v2.24.0',
         ),
         'actions/upload-artifact': (
           'cf430e030ddbb5b0abf93d22962f4752f3646cd9',

@@ -2380,12 +2380,23 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       await trust.setAlwaysAllow(dev.id, true);
       notifyListeners();
     }
-    _jobs.insert(0, job);
-    notifyListeners();
     final useFlow = !debugIgnoreFlow && offer['flow'] == 1;
     var discardState = false;
-    // 0.10.1: a data lane for the file bytes, when the sender supports it.
     LaneServer? lane;
+    // Wire cancellation before the job becomes visible in [jobs], so a cancel
+    // while the data lane isolate is starting cannot leave the socket open or
+    // keep the old partial resume state on disk.
+    job.onCancel = () {
+      discardState = true;
+      try {
+        s.add(jsonFrame({'t': 'cancel'}));
+      } catch (_) {}
+      s.destroy();
+      lane?.close();
+    };
+    _jobs.insert(0, job);
+    notifyListeners();
+    // 0.10.1: a data lane for the file bytes, when the sender supports it.
     if (useLanes && offer['lanes'] == 1) {
       try {
         if (debugFailLaneStart) throw const LaneException('debug');
@@ -2409,14 +2420,17 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         );
       }
     }
-    job.onCancel = () {
-      discardState = true;
-      try {
-        s.add(jsonFrame({'t': 'cancel'}));
-      } catch (_) {}
-      s.destroy();
+    if (job.cancelRequested) {
       lane?.close();
-    };
+      if (state != null) await store!.discard(state.key);
+      await _closeDirect(resumedDirect);
+      try {
+        s.destroy();
+      } catch (_) {}
+      _recordEnd(job);
+      notifyListeners();
+      return;
+    }
     job.onPauseChanged = (p) {
       lane?.setPaused(p);
       try {

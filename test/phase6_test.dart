@@ -759,22 +759,31 @@ void main() {
       await receiverDone(b);
       a.engine.debugDropAfterBytes = null;
       b.approve = true;
-      final j = await a.engine.retry(first);
-      // Cancel right away from the receiver side once it runs.
-      for (
-        var i = 0;
-        i < 300 && b.engine.jobs.where((x) => x.isActive).isEmpty;
-        i++
-      ) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+      final seen = b.engine.jobs.toSet();
+      TransferJob? incoming;
+      final cancelled = Completer<void>();
+      void onReceiverChange() {
+        if (incoming != null) return;
+        for (final x in b.engine.jobs) {
+          if (!seen.contains(x) && x.isActive) {
+            incoming = x;
+            x.cancel();
+            cancelled.complete();
+            return;
+          }
+        }
       }
-      final r = b.engine.jobs.firstWhere(
-        (x) => x.isActive,
-        orElse: () => b.engine.jobs.first,
-      );
-      r.cancel();
-      await done(j!);
-      await settle();
+
+      b.engine.addListener(onReceiverChange);
+      try {
+        final j = await a.engine.retry(first);
+        await cancelled.future.timeout(const Duration(seconds: 15));
+        await done(j!);
+      } finally {
+        b.engine.removeListener(onReceiverChange);
+      }
+      await receiverDone(b);
+      expect(incoming?.state, JobState.cancelled);
       expect(
         b.resumeDir.existsSync() ? b.resumeDir.listSync() : const [],
         isEmpty,
