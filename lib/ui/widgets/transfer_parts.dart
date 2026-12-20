@@ -68,9 +68,9 @@ class RouteChip extends StatelessWidget {
             vertical: IdSpacing.xs,
           ),
           decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
+            color: IdGlass.inner(Theme.of(context).brightness),
             borderRadius: BorderRadius.circular(IdRadii.pill),
-            border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
+            border: Border.all(color: scheme.outline),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -78,7 +78,11 @@ class RouteChip extends StatelessWidget {
               Icon(
                 direct ? Icons.bolt : Icons.router_outlined,
                 size: 16,
-                color: scheme.primary,
+                color: direct
+                    ? (Theme.of(context).brightness == Brightness.dark
+                          ? IdColors.accentBlue
+                          : IdColors.linkLight)
+                    : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: IdSpacing.xs),
               Text(

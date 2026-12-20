@@ -271,7 +271,7 @@ class GuideTile extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: ListTile(
       minTileHeight: IdLayout.minTouchTarget,
-      leading: Icon(guide.icon, color: IdColors.accentGlow),
+      leading: Icon(guide.icon, color: Theme.of(context).colorScheme.primary),
       title: Text(guide.title),
       subtitle: Text(guide.summary),
       trailing: const Icon(Icons.chevron_right),
@@ -313,7 +313,9 @@ class GuideScreen extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 13,
-                            backgroundColor: IdColors.accentPurple,
+                            backgroundColor: theme.brightness == Brightness.dark
+                                ? IdColors.accentBlue
+                                : IdColors.linkLight,
                             child: Text(
                               '${++n}',
                               style: const TextStyle(

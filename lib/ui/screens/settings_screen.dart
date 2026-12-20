@@ -156,7 +156,13 @@ class SettingsScreen extends StatelessWidget {
                         'Off: this device stops announcing itself (and stops Bonjour). '
                         'Paired devices and QR/typed-address connections still work.',
                   ),
-                  const Text('Theme'),
+                  const SizedBox(height: IdSpacing.sm),
+                  Text(
+                    'Theme',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                   const SizedBox(height: IdSpacing.sm),
                   // Segments stay one line and scroll if the text is huge.
                   SingleChildScrollView(
@@ -181,6 +187,7 @@ class SettingsScreen extends StatelessWidget {
                       onSelectionChanged: (s) => settings.setThemeMode(s.first),
                     ),
                   ),
+                  const SizedBox(height: IdSpacing.xs),
                   ListTile(
                     key: const Key('settings-version'),
                     contentPadding: EdgeInsets.zero,
@@ -208,8 +215,7 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (v) => settings.setAcceptFiles(v),
                     title: 'Receive files from trusted devices',
                     summary: 'Off: every offer is declined',
-                    info:
-                        'When off, every offer is declined. Unknown devices can never send; they must pair first.',
+                    info: 'When off, every offer is declined. Unknown devices can never send; they must pair first.',
                   ),
                   SettingSwitch(
                     value: settings.autoReceiveVerified,
@@ -227,8 +233,7 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (v) => _setNames(context, v),
                     title: 'Save file names in History',
                     summary: 'Kept on this device only',
-                    info:
-                        'Names are kept on this device only and never written to logs. File contents are never saved.',
+                    info: 'Names are kept on this device only and never written to logs. File contents are never saved.',
                   ),
                   ListenableBuilder(
                     listenable: scope.engine,
@@ -272,8 +277,8 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            kicker('ADVANCED'),
             SectionCard(
-              title: 'Advanced (speed test, diagnostics)',
               child: Column(
                 children: [
                   ListTile(

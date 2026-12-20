@@ -40,13 +40,19 @@ String sanitizeFileName(String raw) {
 /// Keep this list in step with MainActivity.isRiskyReceivedName.
 const riskyFileExtensions = {
   '.apk',
+  '.apks',
+  '.xapk',
   '.exe',
   '.msi',
   '.dmg',
+  '.pkg',
   '.bat',
   '.cmd',
   '.sh',
   '.scr',
+  '.vbs',
+  '.ps1',
+  '.jar',
 };
 
 /// True when [raw] is an installer or a program, after the same name

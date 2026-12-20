@@ -294,11 +294,13 @@ class _FilesScreenState extends State<FilesScreen> {
               ? Icons.file_download_outlined
               : Icons.add_circle_outline,
           size: 36,
-          color: IdColors.accentGlow,
+          color: theme.colorScheme.primary,
         ),
         const SizedBox(height: IdSpacing.sm),
         Text(
-          widget.isDesktop ? 'Drop files or folders here' : 'Choose files to send',
+          widget.isDesktop
+              ? 'Drop files or folders here'
+              : 'Choose files to send',
           style: theme.textTheme.titleMedium,
           textAlign: TextAlign.center,
         ),
@@ -313,9 +315,7 @@ class _FilesScreenState extends State<FilesScreen> {
           ),
         const SizedBox(height: IdSpacing.sm),
         FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
           onPressed: _picking ? null : _pick,
           icon: _picking
               ? const SizedBox(
@@ -389,9 +389,9 @@ class _FilesScreenState extends State<FilesScreen> {
                     borderRadius: BorderRadius.circular(IdRadii.md),
                     border: Border.all(
                       color: _dragging
-                          ? IdColors.accentPurple
+                          ? theme.colorScheme.primary
                           : theme.colorScheme.outline,
-                      width: _dragging ? 3 : 1,
+                      width: _dragging ? 2 : 1,
                     ),
                   ),
                   child: pickArea,
@@ -404,9 +404,7 @@ class _FilesScreenState extends State<FilesScreen> {
             : _files.isNotEmpty && targetName != null;
         final sendButton = FilledButton.icon(
           key: const ValueKey('send-button'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
           onPressed: !ready
               ? null
               : () {

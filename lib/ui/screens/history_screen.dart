@@ -215,7 +215,8 @@ class HistoryScreen extends StatelessWidget {
       switch (o) {
         HistoryOutcome.completed => idStatus(context).success,
         HistoryOutcome.failed => idStatus(context).danger,
-        HistoryOutcome.cancelled =>
-          Theme.of(context).colorScheme.onSurfaceVariant,
+        HistoryOutcome.cancelled => Theme.of(
+          context,
+        ).colorScheme.onSurfaceVariant,
       };
 }

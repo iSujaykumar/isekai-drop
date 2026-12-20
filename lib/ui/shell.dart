@@ -529,13 +529,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                               : '$n ${n == 1 ? 'device' : 'devices'} nearby on this network.',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                         const SizedBox(height: IdSpacing.sm),
                         const NetworkStatusLine(),
+                        const SizedBox(height: IdSpacing.sm),
                       ],
                     ),
                   ),
@@ -545,7 +546,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            if (showActivity) SizedBox(width: 300, child: _Activity(engine: engine)),
+            if (showActivity)
+              SizedBox(width: 300, child: _Activity(engine: engine)),
           ],
         );
       },
@@ -611,15 +613,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                               backgroundColor: Colors.transparent,
                               selectedIndex: barIndex,
                               onDestinationSelected: _go,
-                              labelType: NavigationRailLabelType.none,
-                              minWidth: 72,
+                              labelType: NavigationRailLabelType.all,
+                              minWidth: 80,
                               groupAlignment: 0,
                               useIndicator: false,
                               destinations: [
                                 for (final d in _dests)
                                   NavigationRailDestination(
-                                    icon: Icon(d.icon),
-                                    selectedIcon: Icon(d.selectedIcon),
+                                    icon: Tooltip(
+                                      message: d.label,
+                                      child: Icon(d.icon),
+                                    ),
+                                    selectedIcon: Tooltip(
+                                      message: d.label,
+                                      child: Icon(d.selectedIcon),
+                                    ),
                                     label: Text(d.label),
                                   ),
                               ],
@@ -651,7 +659,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         child: NavigationBar(
                           selectedIndex: barIndex,
                           onDestinationSelected: _go,
-                          height: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                          height:
+                              MediaQuery.textScalerOf(context).scale(1) > 1.3
                               ? null
                               : 68,
                           destinations: [

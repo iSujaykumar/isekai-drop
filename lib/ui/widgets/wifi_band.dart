@@ -168,13 +168,16 @@ class _NetworkStatusLineState extends State<NetworkStatusLine> {
       excludeSemantics: true,
       child: Padding(
         key: const ValueKey('network-status'),
-        padding: const EdgeInsets.only(bottom: IdSpacing.sm),
+        padding: EdgeInsets.zero,
         child: LayoutBuilder(
           builder: (context, box) {
             return ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: IdGlass.fill(b),
                   borderRadius: BorderRadius.circular(20),

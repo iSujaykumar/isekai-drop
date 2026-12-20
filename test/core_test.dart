@@ -54,6 +54,9 @@ void main() {
       expect(isRiskyFileName(disguised), isTrue);
       for (final mark in [
         '\u061C',
+        '\u200B',
+        '\u200C',
+        '\u200D',
         '\u200E',
         '\u200F',
         '\u202A',
@@ -70,9 +73,30 @@ void main() {
         expect(sanitizeFileName('shot$mark.jpg.exe'), 'shot.jpg.exe');
         expect(isRiskyFileName('shot$mark.jpg.exe'), isTrue);
       }
+      for (final ext in [
+        'apk',
+        'apks',
+        'xapk',
+        'exe',
+        'msi',
+        'dmg',
+        'pkg',
+        'bat',
+        'cmd',
+        'sh',
+        'scr',
+        'vbs',
+        'ps1',
+        'jar',
+      ]) {
+        expect(isRiskyFileName('setup.$ext'), isTrue, reason: ext);
+        expect(
+          isRiskyFileName('setup.${ext.toUpperCase()}'),
+          isTrue,
+          reason: ext,
+        );
+      }
       expect(isRiskyFileName('vacation.jpg'), isFalse);
-      expect(isRiskyFileName('setup.APK'), isTrue);
-      expect(isRiskyFileName('run.bat'), isTrue);
       expect(isRiskyFileName('note.txt'), isFalse);
       expect(riskyFileWarning(['setup.apk']), contains('install'));
     });

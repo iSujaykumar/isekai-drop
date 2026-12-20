@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
 
-/// 6 px progress track. The filled part is the brand gradient, left to right.
+/// Crisp 6 px flat single-accent progress track (no gradient).
 class IdProgressBar extends StatelessWidget {
   const IdProgressBar({super.key, this.value, this.minHeight = 6});
 
@@ -14,6 +14,7 @@ class IdProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final track = IdGlass.border(Theme.of(context).brightness);
+    final fill = dark ? IdColors.accentBlue : IdColors.linkLight;
     final v = value;
     return ClipRRect(
       borderRadius: BorderRadius.circular(3),
@@ -23,6 +24,7 @@ class IdProgressBar extends StatelessWidget {
         child: v == null
             ? LinearProgressIndicator(
                 minHeight: minHeight,
+                color: fill,
                 backgroundColor: track,
               )
             : Stack(
@@ -34,13 +36,7 @@ class IdProgressBar extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         widthFactor: v.clamp(0.001, 1.0),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: IdColors.gradientFor(
-                              dark ? Brightness.dark : Brightness.light,
-                            ),
-                          ),
-                        ),
+                        child: ColoredBox(color: fill),
                       ),
                     ),
                 ],

@@ -218,22 +218,28 @@ class _Portal extends StatelessWidget {
                   width: 84,
                   height: 84,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFDDD6FF), IdColors.accentPurple],
+                    color: b == Brightness.dark
+                        ? IdColors.darkSurfaceRaised
+                        : IdColors.lightSurface,
+                    border: Border.all(
+                      color: b == Brightness.dark
+                          ? IdColors.accentBlue
+                          : IdColors.linkLight,
+                      width: 1.5,
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'YOU',
                     style: TextStyle(
                       fontFamily: IdFonts.display,
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
-                      letterSpacing: 0.6,
-                      color: IdColors.pillText,
+                      letterSpacing: 1.0,
+                      color: b == Brightness.dark
+                          ? IdColors.darkOnSurface
+                          : IdColors.lightOnSurface,
                     ),
                   ),
                 ),
@@ -293,8 +299,8 @@ class _DeviceBubble extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: IdColors.deviceFill(b),
                 border: Border.all(
-                  color: linked ? IdColors.accentPurple : IdColors.ring(b),
-                  width: 2,
+                  color: linked ? idStatus(context).success : IdColors.ring(b),
+                  width: linked ? 1.5 : 1.0,
                 ),
               ),
               child: Icon(
@@ -346,20 +352,8 @@ class _RingPainter extends CustomPainter {
       size.width * 0.34,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = 1.0
         ..color = ring,
-    );
-    final glow = Rect.fromCircle(center: c, radius: size.width * 0.28);
-    canvas.drawCircle(
-      c,
-      size.width * 0.28,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            IdColors.accentPurple.withValues(alpha: 0.35),
-            IdColors.accentCyan.withValues(alpha: 0),
-          ],
-        ).createShader(glow),
     );
   }
 

@@ -108,7 +108,7 @@ class _RadarPainter extends CustomPainter {
   bool shouldRepaint(_RadarPainter old) => old.t != t || old.color != color;
 }
 
-/// Concentric rings with a "YOU" dot. Static, so tests can settle.
+/// Concentric obsidian rings with a crisp "YOU" dot. Static, so tests can settle.
 class YouRadar extends StatelessWidget {
   const YouRadar({super.key, this.size = 280});
 
@@ -116,6 +116,7 @@ class YouRadar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final b = Theme.of(context).brightness;
     final ring = IdColors.ring(b);
     return SizedBox.square(
@@ -123,20 +124,17 @@ class YouRadar extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          CustomPaint(
-            size: Size.square(size),
-            painter: _YouRingsPainter(ring),
-          ),
+          CustomPaint(size: Size.square(size), painter: _YouRingsPainter(ring)),
           Container(
             width: size * 0.28,
             height: size * 0.28,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFDDD6FF), IdColors.accentPurple],
+              color: dark ? IdColors.darkSurfaceRaised : IdColors.lightSurface,
+              border: Border.all(
+                color: dark ? IdColors.accentBlue : IdColors.linkLight,
+                width: 1.5,
               ),
             ),
             child: Text(
@@ -145,8 +143,8 @@ class YouRadar extends StatelessWidget {
                 fontFamily: IdFonts.display,
                 fontWeight: FontWeight.w700,
                 fontSize: (size * 0.055).clamp(11, 16),
-                color: IdColors.pillText,
-                letterSpacing: 0.6,
+                color: dark ? IdColors.darkOnSurface : IdColors.lightOnSurface,
+                letterSpacing: 1.0,
               ),
             ),
           ),
@@ -171,7 +169,7 @@ class _YouRingsPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = color.withValues(alpha: 0.55),
+          ..color = color.withValues(alpha: 0.85),
       );
     }
   }

@@ -27,10 +27,8 @@ class DevicesScreen extends StatelessWidget {
           children: [
             Text(
               'PAIR',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: IdSpacing.sm),
             ListTile(
@@ -44,10 +42,8 @@ class DevicesScreen extends StatelessWidget {
             const SizedBox(height: IdSpacing.lg),
             Text(
               'TRUSTED',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: IdSpacing.sm),
             if (saved.isEmpty)

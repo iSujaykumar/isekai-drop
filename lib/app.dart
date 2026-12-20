@@ -55,9 +55,8 @@ class IsekaiDropApp extends StatelessWidget {
               children: [
                 const Positioned.fill(child: PortalGlow()),
                 Theme(
-                  data: Theme.of(context).copyWith(
-                    scaffoldBackgroundColor: Colors.transparent,
-                  ),
+                  data: Theme.of(context)
+                      .copyWith(scaffoldBackgroundColor: Colors.transparent),
                   child: child ?? const SizedBox.shrink(),
                 ),
               ],
@@ -137,9 +136,8 @@ class StartupErrorApp extends StatelessWidget {
       children: [
         const Positioned.fill(child: PortalGlow()),
         Theme(
-          data: Theme.of(context).copyWith(
-            scaffoldBackgroundColor: Colors.transparent,
-          ),
+          data: Theme.of(context)
+              .copyWith(scaffoldBackgroundColor: Colors.transparent),
           child: child ?? const SizedBox.shrink(),
         ),
       ],

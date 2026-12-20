@@ -555,16 +555,19 @@ class MainActivity : FlutterFragmentActivity() {
     // ------------------------------------------------- D4: open received
 
     private val riskyExtensions = setOf(
-        "apk", "exe", "msi", "dmg", "bat", "cmd", "sh", "scr",
+        "apk", "apks", "xapk", "exe", "msi", "dmg", "pkg",
+        "bat", "cmd", "sh", "scr", "vbs", "ps1", "jar",
     )
 
     /** Same hidden characters file-name cleaning drops, so a disguised
      *  installer (photo + reverse-text + "gpj.exe") still warns. */
+    private fun cleanDisplayName(name: String): String = name.replace(
+        Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]"),
+        "",
+    )
+
     private fun isRiskyReceivedName(name: String): Boolean {
-        val cleaned = name.replace(
-            Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]"),
-            "",
-        ).lowercase()
+        val cleaned = cleanDisplayName(name).lowercase()
         val dot = cleaned.lastIndexOf('.')
         if (dot <= 0 || dot == cleaned.length - 1) return false
         return cleaned.substring(dot + 1) in riskyExtensions
@@ -595,10 +598,11 @@ class MainActivity : FlutterFragmentActivity() {
             replied = true
             result.success(ok)
         }
+        val safeDisplayName = cleanDisplayName(name)
         AlertDialog.Builder(this)
             .setTitle("This file can install a program")
             .setMessage(
-                "\"$name\" is an installer or a program. Open it only if you " +
+                "\"$safeDisplayName\" is an installer or a program. Open it only if you " +
                     "trust the person who sent it. Opening it can install software on this phone.",
             )
             .setNegativeButton("Don't open") { _, _ -> reply(false) }

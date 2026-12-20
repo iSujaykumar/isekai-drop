@@ -296,7 +296,11 @@ class _TransferScreenState extends State<TransferScreen> {
             runSpacing: IdSpacing.sm,
             children: [
               ?chip,
-              const _InfoChip(icon: Icons.lock_outline, text: 'Encrypted'),
+              _InfoChip(
+                icon: Icons.lock_outline,
+                text: 'Encrypted',
+                accent: status.success,
+              ),
             ],
           ),
         ],
@@ -776,14 +780,16 @@ class _TransferScreenState extends State<TransferScreen> {
 }
 
 class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.text});
+  const _InfoChip({required this.icon, required this.text, this.accent});
 
   final IconData icon;
   final String text;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tint = accent ?? scheme.onSurface;
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
@@ -793,18 +799,21 @@ class _InfoChip extends StatelessWidget {
           vertical: IdSpacing.xs,
         ),
         decoration: BoxDecoration(
+          color: accent?.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(IdRadii.pill),
-          border: Border.all(color: scheme.outline),
+          border: Border.all(
+            color: accent?.withValues(alpha: 0.35) ?? scheme.outline,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: scheme.onSurface),
+            Icon(icon, size: 16, color: tint),
             const SizedBox(width: IdSpacing.xs),
             Text(
               text,
               style: TextStyle(
-                color: scheme.onSurface,
+                color: accent ?? scheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -829,7 +838,8 @@ class _ProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = dark ? IdColors.accentBlue : IdColors.linkLight;
     final track = Theme.of(context).colorScheme.outline;
     final value = progress;
     Widget ring(double v, double size) => SizedBox(

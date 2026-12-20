@@ -3,111 +3,111 @@ import 'package:flutter/material.dart';
 /// Design tokens: the single source of colours, spacing, radii and type
 /// sizes for Isekai Drop. Screens must use these instead of raw numbers.
 ///
-/// Portal look (0.12.3): dark navy or pale lavender, glass cards, and a
-/// purple-to-cyan brand gradient. Token names are unchanged.
+/// Obsidian studio theme: true obsidian surfaces, subtle 1dp hairline borders,
+/// crisp off-white primary actions, Electric Blue accent, and muted Emerald
+/// strictly for active encrypted/connected states.
 class IdColors {
   IdColors._();
 
-  // Brand. Dark gradient starts at accentPurple; light gradient at accentBlue.
-  // accentGlow is the dark-theme link colour (also colorScheme.primary).
-  static const Color accentBlue = Color(0xFF5B3DF5);
-  static const Color accentPurple = Color(0xFF7C5CFF);
-  static const Color accentGlow = Color(0xFF8FA2FF);
+  // Signature accent: Electric Blue (#3B82F6).
+  static const Color accentBlue = Color(0xFF3B82F6);
+  // Kept token name for compatibility; maps to the single Electric Blue accent.
+  static const Color accentPurple = accentBlue;
+  // Dark-theme link / text primary: lighter blue for >= 7:1 contrast on obsidian.
+  static const Color accentGlow = Color(0xFF60A5FA);
 
-  /// Light-theme link / primary. Dark enough for white button text (7.8:1).
-  static const Color linkLight = Color(0xFF4A2FD8);
+  /// Light-theme link / primary. Clears 4.5:1 on white and light background.
+  static const Color linkLight = Color(0xFF1D4ED8);
 
-  /// Light lavender used for the main action pill (dark theme).
-  /// Text on it is near-black, so it stays easy to read.
-  static const Color pill = Color(0xFFC4B5FD);
-  static const Color pillText = Color(0xFF14121C);
+  /// Primary action button fills (high-contrast monochrome CTAs).
+  static const Color pill = Color(0xFFF5F5F7);
+  static const Color pillText = Color(0xFF0A0A0C);
 
-  /// Light-theme gradient end. Darker than the design's #0A8FC4 (3.7:1)
-  /// so white text stays at least 4.5:1 (#0878A6 is 4.9:1).
-  static const Color gradientCyanLight = Color(0xFF0878A6);
+  /// Light-theme primary action fill.
+  static const Color pillLight = Color(0xFF0F0F12);
+  static const Color pillLightText = Color(0xFFFFFFFF);
 
-  // Dark surfaces.
-  static const Color darkBackground = Color(0xFF07080F);
-  static const Color darkSurface = Color(0xFF16182A);
-  static const Color darkSurfaceRaised = Color(0xFF1A1D33);
-  static const Color darkOnSurface = Color(0xFFEEF0FF);
-  static const Color darkOnSurfaceMuted = Color(0xFFA9AFCB);
+  /// Kept token name; flat electric blue (no neon cyan).
+  static const Color gradientCyanLight = linkLight;
 
-  // Light surfaces.
-  static const Color lightBackground = Color(0xFFEDEFF8);
-  static const Color lightSurface = Color(0xFFF7F8FC);
-  static const Color lightOnSurface = Color(0xFF141726);
-  static const Color lightOnSurfaceMuted = Color(0xFF4F5670);
+  // Dark obsidian surfaces.
+  static const Color darkBackground = Color(0xFF0A0A0C);
+  static const Color darkSurface = Color(0xFF141417);
+  static const Color darkSurfaceRaised = Color(0xFF1D1D22);
+  static const Color darkOnSurface = Color(0xFFF5F5F7);
+  static const Color darkOnSurfaceMuted = Color(0xFF9A9AA3);
 
-  // Status colours (unchanged: they still clear 4.5:1 on the new surfaces).
-  static const Color lightSuccess = Color(0xFF166B3E);
-  static const Color lightWarning = Color(0xFF8A5A00);
-  static const Color lightDanger = Color(0xFFC62828);
-  static const Color success = Color(0xFF2FBF71);
-  static const Color warning = Color(0xFFF5A524);
-  static const Color danger = Color(0xFFFF6B6F);
+  // Light neutral surfaces.
+  static const Color lightBackground = Color(0xFFF4F4F6);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceRaised = Color(0xFFECECF0);
+  static const Color lightOnSurface = Color(0xFF0F0F12);
+  static const Color lightOnSurfaceMuted = Color(0xFF52525B);
 
-  /// Small "ready" dots on the status pill (not used as text).
-  static const Color readyDot = Color(0xFF3DDC97);
-  static const Color readyDotLight = Color(0xFF13824F);
+  // Status colours (all clear WCAG AA >= 4.5:1 on their theme surfaces).
+  // Muted Emerald strictly for active encrypted/connected state.
+  static const Color lightSuccess = Color(0xFF15803D);
+  static const Color lightWarning = Color(0xFF92400E);
+  static const Color lightDanger = Color(0xFFB91C1C);
+  static const Color success = Color(0xFF22C55E);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color danger = Color(0xFFF87171);
 
+  /// Small "ready" / encrypted dots on the status pill.
+  static const Color readyDot = Color(0xFF22C55E);
+  static const Color readyDotLight = Color(0xFF15803D);
+
+  // Flat solid single-accent fills (replaces previous purple/cyan gradients).
   static const LinearGradient brandGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [accentPurple, Color(0xFF28D7FF)],
+    colors: [accentBlue, accentBlue],
   );
 
   static const LinearGradient brandGradientLight = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [accentBlue, gradientCyanLight],
+    colors: [linkLight, linkLight],
   );
 
   static LinearGradient gradientFor(Brightness brightness) =>
       brightness == Brightness.dark ? brandGradient : brandGradientLight;
 
-  /// Text on the brand gradient. Dark theme uses near-black (white fails
-  /// on the cyan end). Light theme uses white (cyan end was darkened).
+  /// Text on accent fills.
   static Color onGradient(Brightness brightness) =>
-      brightness == Brightness.dark ? darkBackground : Colors.white;
+      brightness == Brightness.dark ? Colors.white : Colors.white;
 
   static Color glass(Brightness b) => IdGlass.fill(b);
   static Color glassBorder(Brightness b) => IdGlass.border(b);
   static LinearGradient gradient(Brightness b) => gradientFor(b);
   static Color ring(Brightness b) =>
-      b == Brightness.dark ? const Color(0xFF5B6290) : const Color(0xFF8D93B0);
+      b == Brightness.dark ? const Color(0xFF2E2E36) : const Color(0xFFD4D4DC);
   static Color deviceFill(Brightness b) =>
-      b == Brightness.dark ? const Color(0xFF14172A) : Colors.white;
+      b == Brightness.dark ? darkSurfaceRaised : Colors.white;
   static Color portalFill(Brightness b) =>
-      b == Brightness.dark ? const Color(0xFF0D0F1D) : Colors.white;
-  static const Color accentCyan = Color(0xFF28D7FF);
+      b == Brightness.dark ? darkSurface : Colors.white;
+  static const Color accentCyan = accentBlue;
   static Color ready(Brightness b) =>
       b == Brightness.dark ? readyDot : readyDotLight;
 }
 
-/// Glass fills. Translucent values are for painting on top of [PortalGlow].
-/// [solid] is the opaque equivalent used by dialogs and the contrast tokens.
+/// Surface and hairline border fills.
 class IdGlass {
   IdGlass._();
 
-  static Color fill(Brightness b) => b == Brightness.dark
-      ? const Color(0x0EFFFFFF) // white 5.5%
-      : const Color(0xB8FFFFFF); // white 72%
+  static Color fill(Brightness b) =>
+      b == Brightness.dark ? IdColors.darkSurface : IdColors.lightSurface;
 
   static Color inner(Brightness b) => b == Brightness.dark
-      ? const Color(0x0AFFFFFF) // white 4%
-      : const Color(0xCCFFFFFF); // white 80%
+      ? IdColors.darkSurfaceRaised
+      : IdColors.lightSurfaceRaised;
 
   static Color border(Brightness b) => b == Brightness.dark
-      ? const Color(0x1CFFFFFF) // white 11%
-      : const Color(0x1F141726); // rgba(20, 23, 38, 0.12)
+      ? const Color(0x14FFFFFF) // 1dp subtle hairline (8% white)
+      : const Color(0x140F0F12); // 1dp subtle hairline (8% obsidian)
 
   static Color solid(Brightness b) =>
       b == Brightness.dark ? IdColors.darkSurface : IdColors.lightSurface;
 
   static Color navFill(Brightness b) => b == Brightness.dark
-      ? const Color(0xD914172A) // rgba(20, 23, 42, 0.85)
-      : const Color(0xD9FFFFFF);
+      ? const Color(0xF5141417) // near-solid obsidian card surface
+      : const Color(0xF5FFFFFF);
 }
 
 class IdSpacing {
@@ -119,7 +119,6 @@ class IdSpacing {
   static const double xl = 32;
   static const double xxl = 48;
 
-  /// Card gap and inner padding from the portal design.
   static const double cardGap = 12;
   static const double gap = cardGap;
   static const double cardPad = 14;
@@ -129,17 +128,17 @@ class IdSpacing {
 class IdRadii {
   IdRadii._();
   static const double sm = 8;
-  static const double md = 16;
-  static const double lg = 24;
+  static const double md = 12;
+  static const double lg = 20;
   static const double pill = 999;
 
-  static const double card = 18;
-  static const double panel = 24;
+  static const double card = 16;
+  static const double panel = 20;
   static const double xl = panel;
-  static const double navPhone = 34;
-  static const double navDesktop = 32;
-  static const double button = 28;
-  static const double iconBox = 14;
+  static const double navPhone = 28;
+  static const double navDesktop = 20;
+  static const double button = 14;
+  static const double iconBox = 12;
 }
 
 class IdFonts {
@@ -167,8 +166,7 @@ class IdLayout {
   /// Minimum size of anything the user taps (accessibility).
   static const double minTouchTarget = 48;
 
-  /// 0.11.0 (spec D21): pages are at most this wide, centred (tablets,
-  /// landscape, desktop).
+  /// Pages are at most this wide, centred (tablets, landscape, desktop).
   static const double maxContentWidth = 600;
 }
 
@@ -179,7 +177,7 @@ class IdMotion {
   static const Curve curve = Curves.easeOutCubic;
 }
 
-/// 0.11.0: status colours of the current theme (dark or light), so success /
+/// Status colours of the current theme (dark or light), so success /
 /// warning / error text keeps WCAG AA contrast in both themes.
 @immutable
 class IdStatusColors extends ThemeExtension<IdStatusColors> {
@@ -221,13 +219,13 @@ class IdStatusColors extends ThemeExtension<IdStatusColors> {
 IdStatusColors idStatus(BuildContext context) =>
     Theme.of(context).extension<IdStatusColors>() ?? IdStatusColors.dark;
 
-/// Filled button that stays the error colour. The theme's filled button is
-/// the brand gradient, so a plain backgroundColor would be covered.
-ButtonStyle idDangerButton(ColorScheme scheme) => FilledButton.styleFrom(
-  backgroundColor: scheme.error,
-  foregroundColor: scheme.onError,
-  minimumSize: const Size(48, IdLayout.minTouchTarget),
-).copyWith(
-  backgroundBuilder: (context, states, child) =>
-      ColoredBox(color: scheme.error, child: child),
-);
+/// Filled button that stays the error colour.
+ButtonStyle idDangerButton(ColorScheme scheme) =>
+    FilledButton.styleFrom(
+      backgroundColor: scheme.error,
+      foregroundColor: scheme.onError,
+      minimumSize: const Size(48, IdLayout.minTouchTarget),
+    ).copyWith(
+      backgroundBuilder: (context, states, child) =>
+          ColoredBox(color: scheme.error, child: child),
+    );

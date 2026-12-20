@@ -25,28 +25,26 @@ class AppTheme {
     final onPrimary = dark ? IdColors.darkBackground : Colors.white;
     final border = IdGlass.border(brightness);
     final glass = IdGlass.fill(brightness);
-    final focus = dark ? IdColors.accentPurple : IdColors.accentBlue;
+    final focus = dark ? IdColors.accentBlue : IdColors.linkLight;
     final onGradient = IdColors.onGradient(brightness);
-    final pill = dark ? IdColors.pill : IdColors.linkLight;
-    final onPill = dark ? IdColors.pillText : Colors.white;
+    final pill = dark ? IdColors.pill : IdColors.pillLight;
+    final onPill = dark ? IdColors.pillText : IdColors.pillLightText;
     final error = dark ? IdColors.danger : IdColors.lightDanger;
     final onError = dark ? IdColors.darkBackground : Colors.white;
 
-    final scheme = ColorScheme.fromSeed(
-      seedColor: focus,
-      brightness: brightness,
-    ).copyWith(
-      primary: primary,
-      onPrimary: onPrimary,
-      secondary: focus,
-      onSecondary: onGradient,
-      surface: surface,
-      onSurface: onSurface,
-      onSurfaceVariant: muted,
-      outline: border,
-      error: error,
-      onError: onError,
-    );
+    final scheme =
+        ColorScheme.fromSeed(seedColor: focus, brightness: brightness).copyWith(
+          primary: primary,
+          onPrimary: onPrimary,
+          secondary: focus,
+          onSecondary: onGradient,
+          surface: surface,
+          onSurface: onSurface,
+          onSurfaceVariant: muted,
+          outline: border,
+          error: error,
+          onError: onError,
+        );
 
     final outline = OutlineInputBorder(
       borderRadius: BorderRadius.circular(IdRadii.md),
@@ -61,13 +59,16 @@ class AppTheme {
           letterSpacing: spacing,
           color: onSurface,
         );
-    TextStyle body(double size, Color color, {FontWeight weight = FontWeight.w400}) =>
-        TextStyle(
-          fontFamily: IdFonts.body,
-          fontSize: size,
-          fontWeight: weight,
-          color: color,
-        );
+    TextStyle body(
+      double size,
+      Color color, {
+      FontWeight weight = FontWeight.w400,
+    }) => TextStyle(
+      fontFamily: IdFonts.body,
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+    );
 
     final shapePill = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(IdRadii.button),
@@ -137,7 +138,7 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: dark ? const Color(0xF214172A) : surface,
+        backgroundColor: dark ? IdColors.darkSurfaceRaised : surface,
         contentTextStyle: body(14, dark ? IdColors.darkOnSurface : onSurface),
         behavior: SnackBarBehavior.floating,
         elevation: 0,
@@ -147,8 +148,16 @@ class AppTheme {
         ),
       ),
       textTheme: TextTheme(
-        displaySmall: display(IdTypeSizes.display, FontWeight.w600, spacing: -0.68),
-        headlineSmall: display(IdTypeSizes.headline, FontWeight.w600, spacing: -0.56),
+        displaySmall: display(
+          IdTypeSizes.display,
+          FontWeight.w600,
+          spacing: -0.68,
+        ),
+        headlineSmall: display(
+          IdTypeSizes.headline,
+          FontWeight.w600,
+          spacing: -0.56,
+        ),
         titleLarge: display(20, FontWeight.w600, spacing: -0.4),
         titleMedium: display(IdTypeSizes.title, FontWeight.w600),
         titleSmall: body(14, onSurface, weight: FontWeight.w600),
@@ -174,9 +183,7 @@ class AppTheme {
             return onPill;
           }),
           backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-          overlayColor: WidgetStatePropertyAll(
-            onPill.withValues(alpha: 0.08),
-          ),
+          overlayColor: WidgetStatePropertyAll(onPill.withValues(alpha: 0.08)),
           textStyle: WidgetStatePropertyAll(
             body(16, onPill, weight: FontWeight.w700),
           ),
@@ -269,7 +276,7 @@ class AppTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith((s) {
           if (s.contains(WidgetState.selected)) return focus;
-          return glass;
+          return dark ? IdColors.darkSurfaceRaised : glass;
         }),
         trackOutlineColor: WidgetStatePropertyAll(border),
       ),
@@ -297,10 +304,7 @@ class AppTheme {
         indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith((s) {
           final selected = s.contains(WidgetState.selected);
-          return IconThemeData(
-            size: 22,
-            color: selected ? primary : muted,
-          );
+          return IconThemeData(size: 22, color: selected ? primary : muted);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final selected = s.contains(WidgetState.selected);
@@ -317,8 +321,18 @@ class AppTheme {
         indicatorColor: Colors.transparent,
         selectedIconTheme: IconThemeData(color: primary, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
-        labelType: NavigationRailLabelType.none,
-        minWidth: 72,
+        selectedLabelTextStyle: body(
+          IdTypeSizes.navLabel,
+          primary,
+          weight: FontWeight.w600,
+        ),
+        unselectedLabelTextStyle: body(
+          IdTypeSizes.navLabel,
+          muted,
+          weight: FontWeight.w500,
+        ),
+        labelType: NavigationRailLabelType.all,
+        minWidth: 80,
         useIndicator: false,
       ),
       listTileTheme: ListTileThemeData(
