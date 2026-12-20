@@ -119,6 +119,8 @@ class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        constraints: const BoxConstraints(maxWidth: 440),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.panel),
           side: BorderSide(color: border),
@@ -318,7 +320,10 @@ class AppTheme {
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: Colors.transparent,
+        indicatorColor: primary.withValues(alpha: dark ? 0.16 : 0.10),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IdRadii.md),
+        ),
         selectedIconTheme: IconThemeData(color: primary, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
         selectedLabelTextStyle: body(
@@ -332,8 +337,8 @@ class AppTheme {
           weight: FontWeight.w500,
         ),
         labelType: NavigationRailLabelType.all,
-        minWidth: 80,
-        useIndicator: false,
+        minWidth: 84,
+        useIndicator: true,
       ),
       listTileTheme: ListTileThemeData(
         iconColor: muted,

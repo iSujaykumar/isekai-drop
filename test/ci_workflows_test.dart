@@ -84,16 +84,17 @@ void main() {
     });
 
     test(
-      'android.yml has a separate debug APK testing job (not published)',
+      'android.yml has a separate fast profile APK testing job (not published)',
       () {
         final s = wf('android.yml');
         expect(s, contains('  build_debug:\n'));
-        expect(s, contains('name: Build debug APK (for testing)'));
-        expect(s, contains('flutter build apk --debug'));
-        expect(s, contains('name: isekai-drop-android-debug'));
+        expect(s, contains('name: Build fast test APK (profile)'));
+        expect(s, contains('flutter build apk --profile'));
+        expect(s, contains('name: isekai-drop-android-test-fast'));
         final pub = s.substring(s.indexOf('\n  publish:\n'));
         expect(pub, contains('    needs: [build, ci]\n'));
         expect(pub, isNot(contains('build_debug')));
+        expect(pub, isNot(contains('app-profile.apk')));
         expect(pub, isNot(contains('app-debug.apk')));
       },
     );

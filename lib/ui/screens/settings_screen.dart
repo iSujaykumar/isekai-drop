@@ -10,6 +10,7 @@ import 'benchmark_screen.dart';
 import 'diagnostics_screen.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
+import '../widgets/speed_mode_control.dart';
 import 'fast_direct_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -248,7 +249,18 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             kicker('CONNECTION'),
-            const SectionCard(child: FastDirectSetting()),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SpeedModeSetting(),
+                  if (scope.engine.canHostDirect) ...[
+                    const Divider(height: IdSpacing.lg),
+                    const FastDirectSetting(),
+                  ],
+                ],
+              ),
+            ),
             kicker('SECURITY'),
             SectionCard(
               child: Column(

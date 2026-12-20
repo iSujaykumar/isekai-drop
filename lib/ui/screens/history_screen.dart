@@ -92,7 +92,7 @@ class HistoryScreen extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              '${_outcome(t.outcome)} - ${t.fileCount} file(s), ${formatBytes(t.totalBytes)}',
+                              '${_outcome(t.outcome)} - ${formatCount(t.fileCount, 'file')}, ${formatBytes(t.totalBytes)}',
                             ),
                           ),
                         ],

@@ -23,6 +23,7 @@ import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/trusted_screen.dart';
 import 'theme/design_tokens.dart';
+import 'widgets/common.dart';
 import 'widgets/wifi_band.dart';
 
 class _Dest {
@@ -59,11 +60,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final e = AppScope.of(context).engine;
+    final scope = AppScope.of(context);
+    final e = scope.engine;
+    final maxSpeed = scope.settings.maxSpeed;
     if (e != _engine) {
       _engine?.removeListener(_onEngine);
       _engine = e..addListener(_onEngine);
+      e.setMaxSpeedMode(maxSpeed);
       WidgetsBinding.instance.addPostFrameCallback((_) => _onEngine());
+    } else if (e.maxSpeedMode != maxSpeed) {
+      e.setMaxSpeedMode(maxSpeed);
     }
   }
 
@@ -219,7 +225,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           Text(
                             r.offerCount > 0
                                 ? '${platformLabel(r.peerPlatform)} device "${r.peerName}" wants to send you '
-                                      '${r.offerCount} file(s), ${formatBytes(r.totalBytes)}.'
+                                      '${formatCount(r.offerCount, 'file')}, ${formatBytes(r.totalBytes)}.'
                                 : '${platformLabel(r.peerPlatform)} device "${r.peerName}" wants to connect.',
                           ),
                           for (final n in r.fileNames.take(3))
@@ -309,7 +315,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                             ),
                           ),
                           Text(
-                            '${r.fileNames.length} file(s) · ${formatBytes(r.totalBytes)}',
+                            '${formatCount(r.fileNames.length, 'file')} · ${formatBytes(r.totalBytes)}',
                             style: Theme.of(c).textTheme.titleMedium,
                           ),
                           Text(
@@ -357,47 +363,29 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 ),
               ),
               actionsPadding: const EdgeInsets.fromLTRB(
-                IdSpacing.lg,
+                IdSpacing.md,
                 0,
-                IdSpacing.lg,
-                IdSpacing.lg,
+                IdSpacing.md,
+                IdSpacing.md,
               ),
               actions: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('request-decline'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 56),
-                        ),
-                        onPressed: () => Navigator.pop(c, false),
-                        icon: const Icon(Icons.close),
-                        label: const Text('Decline'),
-                      ),
-                    ),
-                    const SizedBox(width: IdSpacing.md),
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const ValueKey('request-accept'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 56),
-                        ),
-                        onPressed: canAccept
-                            ? () {
-                                if (pairing && codesMatch && !r.qrVerified) {
-                                  r.codeWasChecked = true;
-                                }
-                                Navigator.pop(c, true);
-                              }
-                            : null,
-                        icon: const Icon(Icons.check),
-                        label: Text(
-                          risky.isNotEmpty ? 'Accept anyway' : 'Accept',
-                        ),
-                      ),
-                    ),
-                  ],
+                DialogActionRow(
+                  secondaryKey: const ValueKey('request-decline'),
+                  secondaryLabel: 'Decline',
+                  secondaryIcon: Icons.close,
+                  onSecondary: () => Navigator.pop(c, false),
+                  primaryKey: const ValueKey('request-accept'),
+                  primaryLabel: risky.isNotEmpty ? 'Accept anyway' : 'Accept',
+                  primaryIcon: Icons.check,
+                  onPrimary: canAccept
+                      ? () {
+                          if (pairing && codesMatch && !r.qrVerified) {
+                            r.codeWasChecked = true;
+                          }
+                          Navigator.pop(c, true);
+                        }
+                      : null,
+                  minHeight: 52,
                 ),
                 if (pairing)
                   Align(
@@ -410,7 +398,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       ),
                       onPressed: () => Navigator.pop(c, 'block'),
                       icon: const Icon(Icons.block),
-                      label: const Text('Block this device'),
+                      label: const Text(
+                        'Block this device',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
               ],
@@ -541,7 +534,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     ),
                   ),
                   const Expanded(
-                    child: FilesScreen(isDesktop: true, maxWidth: 880),
+                    child: FilesScreen(isDesktop: true, maxWidth: 960),
                   ),
                 ],
               ),
@@ -578,7 +571,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               : const FilesScreen(isDesktop: false),
           const ConnectScreen(),
         ];
-        final body = IndexedStack(index: _index, children: pages);
+        final animateTabs =
+            !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
+            UiEnv.of(context).animations;
+        final body = animateTabs
+            ? TweenAnimationBuilder<double>(
+                key: ValueKey(_index),
+                tween: Tween(begin: 0.92, end: 1.0),
+                duration: IdMotion.fast,
+                curve: IdMotion.curve,
+                builder: (_, v, child) => Opacity(opacity: v, child: child),
+                child: IndexedStack(index: _index, children: pages),
+              )
+            : IndexedStack(index: _index, children: pages);
         final title = switch (_index) {
           ShellTab.history => 'History',
           ShellTab.devices => 'Devices',

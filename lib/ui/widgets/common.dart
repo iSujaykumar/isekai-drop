@@ -236,14 +236,14 @@ class PageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cap = maxWidth ?? IdLayout.maxContentWidth;
+    final pad = MediaQuery.sizeOf(context).width < 600
+        ? IdSpacing.md
+        : IdSpacing.lg;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: cap),
-        child: ListView(
-          padding: const EdgeInsets.all(IdSpacing.lg),
-          children: children,
-        ),
+        child: ListView(padding: EdgeInsets.all(pad), children: children),
       ),
     );
   }
@@ -502,4 +502,112 @@ class SettingSwitch extends StatelessWidget {
       child: Switch(value: value, onChanged: onChanged),
     ),
   );
+}
+
+/// Natural plural wording: "1 file", "2 files", etc.
+String formatCount(int n, String singular, [String? plural]) =>
+    '$n ${n == 1 ? singular : (plural ?? '${singular}s')}';
+
+/// Single-line label widget for dialog buttons so labels never break mid-word.
+Widget _singleLineLabel(String text) =>
+    Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis);
+
+/// Responsive two-button dialog action row.
+/// Side-by-side on wide dialogs; stacked full-width vertically on narrow
+/// phones (< 320dp available width) or large text scales (> 1.25x) so words
+/// like "Decline" and "Accept" never wrap mid-word.
+class DialogActionRow extends StatelessWidget {
+  const DialogActionRow({
+    super.key,
+    required this.secondaryLabel,
+    required this.onSecondary,
+    required this.primaryLabel,
+    required this.onPrimary,
+    this.secondaryKey,
+    this.primaryKey,
+    this.secondaryIcon,
+    this.primaryIcon,
+    this.minHeight = 52,
+    this.danger = false,
+  });
+
+  final String secondaryLabel;
+  final VoidCallback? onSecondary;
+  final String primaryLabel;
+  final VoidCallback? onPrimary;
+  final Key? secondaryKey;
+  final Key? primaryKey;
+  final IconData? secondaryIcon;
+  final IconData? primaryIcon;
+  final double minHeight;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
+    final outStyle = OutlinedButton.styleFrom(
+      minimumSize: Size(0, minHeight),
+      padding: pad,
+    );
+    final fillBase = danger
+        ? idDangerButton(Theme.of(context).colorScheme)
+        : FilledButton.styleFrom(minimumSize: Size(0, minHeight), padding: pad);
+    final fillStyle = fillBase.copyWith(
+      minimumSize: WidgetStatePropertyAll(Size(0, minHeight)),
+      padding: WidgetStatePropertyAll(pad),
+    );
+    final secondary = secondaryIcon != null
+        ? OutlinedButton.icon(
+            key: secondaryKey,
+            style: outStyle,
+            onPressed: onSecondary,
+            icon: Icon(secondaryIcon, size: 18),
+            label: _singleLineLabel(secondaryLabel),
+          )
+        : OutlinedButton(
+            key: secondaryKey,
+            style: outStyle,
+            onPressed: onSecondary,
+            child: _singleLineLabel(secondaryLabel),
+          );
+    final primary = primaryIcon != null
+        ? FilledButton.icon(
+            key: primaryKey,
+            style: fillStyle,
+            onPressed: onPrimary,
+            icon: Icon(primaryIcon, size: 18),
+            label: _singleLineLabel(primaryLabel),
+          )
+        : FilledButton(
+            key: primaryKey,
+            style: fillStyle,
+            onPressed: onPrimary,
+            child: _singleLineLabel(primaryLabel),
+          );
+
+    final screenW = MediaQuery.sizeOf(context).width;
+    final dialogW = (screenW - 40).clamp(0.0, 440.0);
+    final innerW = dialogW - 32;
+    final longLabels = (secondaryLabel.length + primaryLabel.length) > 16;
+    final stack = innerW < 310 || (longLabels && innerW < 380) || scale > 1.25;
+    if (stack) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          primary,
+          const SizedBox(height: IdSpacing.sm),
+          secondary,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: secondary),
+        const SizedBox(width: IdSpacing.sm),
+        Expanded(child: primary),
+      ],
+    );
+  }
 }

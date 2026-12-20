@@ -35,6 +35,7 @@ export 'core/jobs.dart';
 export 'core/net_info.dart';
 export 'core/pending_send_store.dart' show PendingSend;
 export 'core/send_source.dart';
+export 'core/speed_mode.dart';
 export 'core/text_message.dart';
 export 'core/speed_test.dart'
     show SpeedReport, SpeedSample, SpeedTestException, kSpeedLabels;
@@ -77,6 +78,10 @@ abstract class TransferEngine implements Listenable {
 
   Future<void> start();
   Future<void> stop();
+
+  /// Transfer speed preset: Balanced (false, default) vs Max Speed (true).
+  bool get maxSpeedMode;
+  void setMaxSpeedMode(bool enabled);
 
   // 0.10.0 Fast direct (one-hop Wi-Fi link, no router in the middle).
   bool get canHostDirect;

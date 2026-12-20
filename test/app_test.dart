@@ -314,7 +314,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Accept Pixel 8?'), findsOneWidget);
-    expect(find.textContaining('wants to send you 2 file(s)'), findsOneWidget);
+    expect(find.textContaining('wants to send you 2 files'), findsOneWidget);
     expect(find.text('- video.mp4'), findsOneWidget);
     expect(find.textContaining('Required:'), findsOneWidget);
     expect(find.text('1234 5678 9012 3456'), findsOneWidget);

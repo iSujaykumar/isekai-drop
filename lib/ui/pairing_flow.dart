@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/transfer_engine.dart';
 import 'app_scope.dart';
+import 'widgets/common.dart';
 import 'theme/design_tokens.dart';
 
 /// Plain first pairing: this device must confirm the matching code.
@@ -243,44 +244,45 @@ Future<bool> showCodeCheckDialog(
     barrierDismissible: false,
     builder: (c) => AlertDialog(
       title: const Text('Does the other screen show the same code?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$who is a new device. Check that $who shows this code:'),
-          const SizedBox(height: IdSpacing.md),
-          SelectableText(
-            code,
-            style: const TextStyle(
-              fontSize: IdTypeSizes.title,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 2,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$who is a new device. Check that $who shows this code:'),
+            const SizedBox(height: IdSpacing.md),
+            SelectableText(
+              code,
+              style: const TextStyle(
+                fontSize: IdTypeSizes.title,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2,
+              ),
             ),
-          ),
-          const SizedBox(height: IdSpacing.md),
-          Text(
-            sending
-                ? 'Different code? Tap Cancel. Nothing is sent until you tap '
-                      '"Same code, send".'
-                : 'Different code? Tap Cancel. Nothing is paired until you '
-                      'tap "$confirmLabel".',
-          ),
-        ],
+            const SizedBox(height: IdSpacing.md),
+            Text(
+              sending
+                  ? 'Different code? Tap Cancel. Nothing is sent until you tap '
+                        '"Same code, send".'
+                  : 'Different code? Tap Cancel. Nothing is paired until you '
+                        'tap "$confirmLabel".',
+            ),
+          ],
+        ),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        IdSpacing.md,
+        0,
+        IdSpacing.md,
+        IdSpacing.md,
       ),
       actions: [
-        TextButton(
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, IdLayout.minTouchTarget),
-          ),
-          onPressed: () => Navigator.pop(c, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(48, IdLayout.minTouchTarget),
-          ),
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(confirmLabel),
+        DialogActionRow(
+          secondaryLabel: 'Cancel',
+          onSecondary: () => Navigator.pop(c, false),
+          primaryLabel: confirmLabel,
+          onPrimary: () => Navigator.pop(c, true),
+          minHeight: IdLayout.minTouchTarget,
         ),
       ],
     ),

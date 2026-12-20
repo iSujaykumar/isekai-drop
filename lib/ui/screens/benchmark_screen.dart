@@ -480,7 +480,7 @@ class BenchmarkScreen extends StatelessWidget {
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(
                                   '${r.mbPerSecond.toStringAsFixed(1)} MB/s - '
-                                  '${formatBytes(r.totalBytes)}, ${r.fileCount} file(s), '
+                                  '${formatBytes(r.totalBytes)}, ${formatCount(r.fileCount, 'file')}, '
                                   '${(r.durationMs / 1000).toStringAsFixed(2)} s',
                                 ),
                                 subtitle: Text(

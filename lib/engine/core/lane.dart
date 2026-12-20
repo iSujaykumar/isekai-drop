@@ -149,6 +149,8 @@ class LaneServer {
     bool raw = false,
     int streams = 1,
     int stripe = kLaneStripeBytes,
+    int writeBlock = kLaneWriteBlock,
+    int socketBufferBytes = 256 * 1024,
     Duration acceptTimeout = kLaneAcceptTimeout,
   }) async {
     if (!raw && keys == null) throw ArgumentError('keys');
@@ -175,6 +177,8 @@ class LaneServer {
         acceptTimeout.inMilliseconds,
         streams,
         stripe,
+        writeBlock,
+        socketBufferBytes,
       ),
       onError: rp.sendPort,
       onExit: rp.sendPort,
@@ -297,6 +301,8 @@ typedef _ServerArgs = (
   int,
   int,
   int,
+  int,
+  int,
 );
 
 Future<void> _serverMain(_ServerArgs a) async {
@@ -312,6 +318,8 @@ Future<void> _serverMain(_ServerArgs a) async {
     acceptMs,
     streams,
     stripe,
+    writeBlock,
+    socketBufferBytes,
   ) = a;
   final acceptTimeout = Duration(milliseconds: acceptMs);
   final inbox = ReceivePort();
@@ -407,7 +415,7 @@ Future<void> _serverMain(_ServerArgs a) async {
       if (accepted.isCompleted || idx >= streams || slots[idx] != null) {
         throw const LaneException('lane_auth');
       }
-      tuneNote ??= tuneSocketBuffers(sock);
+      tuneNote ??= tuneSocketBuffers(sock, bytes: socketBufferBytes);
       slots[idx] = (sock, it, Uint8List.sublistView(all, need));
       filled++;
       if (filled == streams) {
@@ -589,7 +597,7 @@ Future<void> _serverMain(_ServerArgs a) async {
         pend.add(piece);
         pendLen += piece.length;
         got += piece.length;
-        if (pendLen >= kLaneWriteBlock) await kick();
+        if (pendLen >= writeBlock) await kick();
         // Report bytes already read before waiting for the next chunk.
         // Holding this back (the old 50 ms timer) deadlocks flow control:
         // the sender stops until it hears about these bytes, so the next
@@ -720,10 +728,11 @@ Future<void> _serverMain(_ServerArgs a) async {
 
 /// Sending end of a lane (main isolate side).
 class LaneClient {
-  LaneClient._(this._iso, this._rp);
+  LaneClient._(this._iso, this._rp, {this.maxInFlight = kLaneMaxInFlight});
 
   final Isolate _iso;
   final ReceivePort _rp;
+  final int maxInFlight;
   late final SendPort _to;
   int _inFlight = 0;
   Completer<void>? _room;
@@ -744,6 +753,8 @@ class LaneClient {
     LaneKeys? keys,
     int streams = 1,
     int stripe = kLaneStripeBytes,
+    int maxInFlight = kLaneMaxInFlight,
+    int socketBufferBytes = 256 * 1024,
     Duration timeout = const Duration(seconds: 5),
   }) async {
     if (streams < 1 || streams > kLaneMaxStreams) {
@@ -766,6 +777,7 @@ class LaneClient {
         timeout.inMilliseconds,
         streams,
         stripe,
+        socketBufferBytes,
       ),
       onError: rp.sendPort,
       onExit: rp.sendPort,
@@ -796,7 +808,7 @@ class LaneClient {
         timeout * 2 + const Duration(seconds: 2),
         onTimeout: () => throw const LaneException('connect_failed'),
       );
-      c = LaneClient._(iso, rp)
+      c = LaneClient._(iso, rp, maxInFlight: maxInFlight)
         .._to = to
         ..note = tune;
       return c;
@@ -812,7 +824,7 @@ class LaneClient {
       switch (m[0]) {
         case 'ack':
           _inFlight -= m[1] as int;
-          if (_inFlight < kLaneMaxInFlight) {
+          if (_inFlight < maxInFlight) {
             _room?.complete();
             _room = null;
           }
@@ -856,7 +868,7 @@ class LaneClient {
     final b = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
     _inFlight += b.length;
     _to.send(TransferableTypedData.fromList([b]));
-    if (_inFlight >= kLaneMaxInFlight) {
+    if (_inFlight >= maxInFlight) {
       await (_room ??= Completer<void>()).future;
     }
   }
@@ -871,7 +883,7 @@ class LaneClient {
     if (n == 0) return;
     _inFlight += n;
     _to.send(TransferableTypedData.fromList(parts));
-    if (_inFlight >= kLaneMaxInFlight) {
+    if (_inFlight >= maxInFlight) {
       await (_room ??= Completer<void>()).future;
     }
   }
@@ -914,6 +926,7 @@ typedef _ClientArgs = (
   int,
   int,
   int,
+  int,
 );
 
 Future<void> _clientMain(_ClientArgs a) async {
@@ -928,6 +941,7 @@ Future<void> _clientMain(_ClientArgs a) async {
     timeoutMs,
     streams,
     stripe,
+    socketBufferBytes,
   ) = a;
   final timeout = Duration(milliseconds: timeoutMs);
   String? tune;
@@ -947,7 +961,7 @@ Future<void> _clientMain(_ClientArgs a) async {
         timeout: timeout,
       );
     }
-    tune ??= tuneSocketBuffers(sock);
+    tune ??= tuneSocketBuffers(sock, bytes: socketBufferBytes);
     sock.add([...utf8.encode(token), if (streams > 1) index]);
     await sock.flush().timeout(timeout);
     return sock;

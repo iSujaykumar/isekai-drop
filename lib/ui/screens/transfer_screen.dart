@@ -189,17 +189,22 @@ class _TransferScreenState extends State<TransferScreen> {
     final sending = job.direction == JobDirection.sending;
     return Scaffold(
       appBar: AppBar(title: Text(sending ? 'Sending' : 'Receiving')),
-      body: ListenableBuilder(
-        listenable: job,
-        builder: (context, _) {
-          final body = switch (job.state) {
-            JobState.completed => _finished(context),
-            JobState.failed when job.message != 'Cancelled' => _failed(context),
-            JobState.failed || JobState.cancelled => _cancelled(context),
-            _ => _active(context),
-          };
-          return PageBody(children: body);
-        },
+      body: SafeArea(
+        top: false,
+        child: ListenableBuilder(
+          listenable: job,
+          builder: (context, _) {
+            final body = switch (job.state) {
+              JobState.completed => _finished(context),
+              JobState.failed when job.message != 'Cancelled' => _failed(
+                context,
+              ),
+              JobState.failed || JobState.cancelled => _cancelled(context),
+              _ => _active(context),
+            };
+            return PageBody(children: body);
+          },
+        ),
       ),
     );
   }
@@ -572,18 +577,26 @@ class _TransferScreenState extends State<TransferScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('This file can install a program'),
-          content: Text(
-            riskyFileWarning(risky),
-            key: const ValueKey('risky-open'),
+          content: SingleChildScrollView(
+            child: Text(
+              riskyFileWarning(risky),
+              key: const ValueKey('risky-open'),
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(
+            IdSpacing.md,
+            0,
+            IdSpacing.md,
+            IdSpacing.md,
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text("Don't open"),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Open anyway'),
+            DialogActionRow(
+              secondaryLabel: "Don't open",
+              onSecondary: () => Navigator.pop(c, false),
+              primaryLabel: 'Open anyway',
+              onPrimary: () => Navigator.pop(c, true),
+              minHeight: IdLayout.minTouchTarget,
+              danger: true,
             ),
           ],
         ),

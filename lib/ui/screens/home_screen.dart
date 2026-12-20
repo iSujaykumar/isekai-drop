@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/device_widgets.dart';
 import '../widgets/discovery_hint.dart';
 import '../widgets/radar.dart';
+import '../widgets/speed_mode_control.dart';
 import '../widgets/wifi_band.dart';
 import '../../engine/platform_engine.dart' show ConnectionInfo;
 import 'transfer_screen.dart';
@@ -157,8 +158,17 @@ class HomeScreen extends StatelessWidget {
             ),
             onPressed: onSend,
             icon: const Icon(Icons.arrow_upward_rounded),
-            label: const Text('Send files'),
+            label: const Text(
+              'Send files',
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
+          if (!engine.jobs.any((j) => j.isActive)) ...[
+            const SizedBox(height: IdSpacing.sm),
+            const SpeedModePill(),
+          ],
           if (Platform.isIOS) ...[
             const SizedBox(height: IdSpacing.sm),
             OutlinedButton.icon(
@@ -183,7 +193,7 @@ class HomeScreen extends StatelessWidget {
                       leading: const Icon(Icons.restore),
                       title: Text('To ${s.peerName}'),
                       subtitle: Text(
-                        '${s.fileCount} file(s), ${formatBytes(s.totalBytes)} - did not finish',
+                        '${formatCount(s.fileCount, 'file')}, ${formatBytes(s.totalBytes)} - did not finish',
                       ),
                       trailing: Wrap(
                         children: [

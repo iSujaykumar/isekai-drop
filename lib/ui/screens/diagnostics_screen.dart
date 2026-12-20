@@ -219,7 +219,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                         children: [
                           Text(
                             '${last.direction == JobDirection.sending ? 'Sent' : 'Received'}: '
-                            '${last.fileCount} file(s), ${formatBytes(last.bytesDone)} of ${formatBytes(last.totalBytes)}',
+                            '${formatCount(last.fileCount, 'file')}, ${formatBytes(last.bytesDone)} of ${formatBytes(last.totalBytes)}',
                           ),
                           Text('Result: ${last.state.label}'),
                           if (last.routeLine != null)

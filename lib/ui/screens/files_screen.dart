@@ -426,7 +426,7 @@ class _FilesScreenState extends State<FilesScreen> {
                 ? 'Send'
                 : _files.isEmpty
                 ? 'Send to $targetName'
-                : 'Send ${_files.length} file(s) to $targetName',
+                : 'Send ${formatCount(_files.length, 'file')} to $targetName',
             overflow: TextOverflow.ellipsis,
           ),
         );

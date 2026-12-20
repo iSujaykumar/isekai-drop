@@ -22,6 +22,7 @@ import 'speed_test.dart';
 import 'trust_store.dart';
 
 export 'names.dart' show cleanDeviceName;
+export 'speed_mode.dart';
 
 /// Moves a verified temp file to its final place. Returns where it went.
 /// [safeRelPath] is already cleaned (see sanitizeRelativePath) and may contain
@@ -389,6 +390,29 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
   /// 0.10.2: TCP connections per data lane (both sides must support it;
   /// older apps use 1).
   final int laneStreams;
+
+  bool _maxSpeedMode = false;
+
+  /// Whether Max Speed transfer mode is enabled (larger buffers + more lanes).
+  @override
+  bool get maxSpeedMode => _maxSpeedMode;
+
+  /// Active transfer profile matching [maxSpeedMode].
+  TransferSpeedProfile get speedProfile => _maxSpeedMode
+      ? TransferSpeedProfile.maxSpeed
+      : TransferSpeedProfile.balanced;
+
+  @override
+  void setMaxSpeedMode(bool enabled) {
+    if (_maxSpeedMode == enabled) return;
+    _maxSpeedMode = enabled;
+    notifyListeners();
+  }
+
+  /// Parallel lane streams to request/accept for the active speed profile.
+  int get _activeLaneStreams => _maxSpeedMode
+      ? TransferSpeedProfile.maxSpeed.laneStreams
+      : laneStreams.clamp(1, kLaneMaxStreams);
 
   /// 0.10.1: platform hooks for the Speed test.
   final SpeedProbes speedProbes;
@@ -2401,11 +2425,12 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       try {
         if (debugFailLaneStart) throw const LaneException('debug');
         final want = offer['lane_streams'];
+        final profile = speedProfile;
         lane = await LaneServer.start(
           bindAddress: bindAddress,
-          streams: want is int
-              ? want.clamp(1, laneStreams.clamp(1, kLaneMaxStreams))
-              : 1,
+          streams: want is int ? want.clamp(1, _activeLaneStreams) : 1,
+          writeBlock: profile.laneWriteBlock,
+          socketBufferBytes: profile.socketBufferBytes,
           keys: LaneKeys(
             certPem: identity.certPem,
             keyPem: identity.keyPem,
@@ -2460,10 +2485,11 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       }
     }
     final lastCredit = <int, int>{};
+    final creditBytes = speedProfile.flowCreditBytes;
     void noteRead(int fileIndex, int absoluteGot) {
       if (!useFlow) return;
       final last = lastCredit[fileIndex] ?? (offsets[fileIndex] ?? 0);
-      if (absoluteGot - last < kFlowCreditBytes) return;
+      if (absoluteGot - last < creditBytes) return;
       lastCredit[fileIndex] = absoluteGot;
       s.add(jsonFrame({'t': 'credit', 'n': absoluteGot}));
       unawaited(_flushOrClosed(s));
@@ -3364,7 +3390,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
             'via': job.route!.name,
           'tid': transferIdFor(dev.fingerprint, files),
           if (useLanes) 'lanes': 1,
-          if (useLanes && laneStreams > 1) 'lane_streams': laneStreams,
+          if (useLanes && _activeLaneStreams > 1)
+            'lane_streams': _activeLaneStreams,
           'flow': 1,
           'files': [
             for (final f in files)
@@ -3421,6 +3448,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       if (useLanes && la is Map && la['port'] is int && la['token'] is String) {
         try {
           if (debugFailLaneConnect) throw const LaneException('debug');
+          final profile = speedProfile;
           lane = await LaneClient.connect(
             host: sock.remoteAddress.address,
             port: la['port'] as int,
@@ -3429,6 +3457,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
               final int n when n >= 1 && n <= kLaneMaxStreams => n,
               _ => 1,
             },
+            maxInFlight: profile.laneMaxInFlight,
+            socketBufferBytes: profile.socketBufferBytes,
             keys: LaneKeys(
               certPem: identity.certPem,
               keyPem: identity.keyPem,
@@ -3471,20 +3501,22 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         await ln.addAll(parts);
       }
 
-      /// Audit #68: do not hand the network more than [kFlowWindowBytes]
-      /// past what the receiver has already read.
+      /// Audit #68: do not hand the network more than the active profile's
+      /// flow window past what the receiver has already read.
+      final activeProfile = speedProfile;
       Future<int> waitRoom(int wired, int acked, int offset) async {
         var got = acked;
+        final windowBytes = activeProfile.flowWindowBytes;
         void note() {
           final ahead = wired - got;
           if (ahead > debugMaxSendAhead) debugMaxSendAhead = ahead;
         }
 
-        if (!useFlow || wired - got <= kFlowWindowBytes) {
+        if (!useFlow || wired - got <= windowBytes) {
           if (useFlow) note();
           return got;
         }
-        while (wired - got > kFlowWindowBytes) {
+        while (wired - got > windowBytes) {
           final m = await _peerPauseAware(
             job,
             () => reader!.nextJson(
@@ -3575,18 +3607,19 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
             // A slice is never bigger than the window, so this wait can
             // always finish (a huge first chunk cannot deadlock).
             var off = 0;
+            final creditSize = activeProfile.flowCreditBytes;
             while (off < view.length) {
               final left = view.length - off;
-              final n = !useFlow || left <= kFlowCreditBytes
-                  ? left
-                  : kFlowCreditBytes;
+              final n = !useFlow || left <= creditSize ? left : creditSize;
               acked = await waitRoom(wired + n, acked, offset);
               final slice = Uint8List.sublistView(view, off, off + n);
               final ln = lane;
               if (ln != null) {
                 laneBatch.add(slice);
                 laneBatchLen += slice.length;
-                if (laneBatchLen >= kLaneBatchBytes) await flushLane();
+                if (laneBatchLen >= activeProfile.laneBatchBytes) {
+                  await flushLane();
+                }
               } else if (slice.length <= kDataFrameBytes) {
                 sock.add(frameHeader(frameData, slice.length));
                 sock.add(slice);
@@ -3615,7 +3648,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
                 sock.destroy();
                 throw const SocketException('debug drop');
               }
-              if (ln == null && sinceFlush >= kFlushEveryBytes) {
+              if (ln == null && sinceFlush >= activeProfile.flushEveryBytes) {
                 sinceFlush = 0;
                 await _flushOrClosed(sock);
               }

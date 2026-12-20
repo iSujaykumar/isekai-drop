@@ -135,11 +135,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Separate testing APK job: never touches release signing and never publishes
-  # to a GitHub release. The signed release `build` job above still fails
-  # whenever any ISEKAI_RELEASE_* secret is missing.
+  # Separate compiled native-speed testing APK job (--profile runs AOT native
+  # code instead of slow debug JIT). Never touches release signing and never
+  # publishes to a GitHub release. The signed release `build` job above still
+  # fails whenever any ISEKAI_RELEASE_* secret is missing.
   build_debug:
-    name: Build debug APK (for testing)
+    name: Build fast test APK (profile)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -156,18 +157,18 @@ jobs:
           cache: true
       - run: flutter --version
       - run: flutter pub get
-      - name: Build debug APK (versionCode = run number)
-        run: flutter build apk --debug --build-number=${{ github.run_number }}
-      - name: Check debug APK exists and print SHA-256
+      - name: Build compiled profile APK (versionCode = run number)
+        run: flutter build apk --profile --build-number=${{ github.run_number }}
+      - name: Check profile APK exists and print SHA-256
         run: |
-          APK=build/app/outputs/flutter-apk/app-debug.apk
+          APK=build/app/outputs/flutter-apk/app-profile.apk
           test -s "$APK"
           ls -lh "$APK"
           sha256sum "$APK"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: isekai-drop-android-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: isekai-drop-android-test-fast
+          path: build/app/outputs/flutter-apk/app-profile.apk
           if-no-files-found: error
           retention-days: 30
 

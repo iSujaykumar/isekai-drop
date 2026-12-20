@@ -232,7 +232,7 @@ void main() {
       expect(
         find.descendant(
           of: btn,
-          matching: find.text('Send 1 file(s) to Test Windows PC'),
+          matching: find.text('Send 1 file to Test Windows PC'),
         ),
         findsOneWidget,
       );

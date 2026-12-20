@@ -31,6 +31,7 @@ class SettingsController extends ChangeNotifier {
   static const _kName = 'device_name';
   static const _kNameByUser = 'device_name_by_user';
   static const _kRoute = 'route_mode';
+  static const _kSpeedMode = 'speed_mode';
   static const _kOnboarding = 'onboarding_done';
   // D2: the notification question was shown (no schema change: the
   // default "not yet" is safe).
@@ -41,6 +42,11 @@ class SettingsController extends ChangeNotifier {
   static const routeRouter = 'router';
   static const routeDirect = 'direct';
   static const routeModes = [routeAuto, routeRouter, routeDirect];
+
+  /// Transfer speed choices: Balanced (default) vs Max Speed.
+  static const speedBalanced = 'balanced';
+  static const speedMax = 'max';
+  static const speedModes = [speedBalanced, speedMax];
 
   final SharedPreferences _prefs;
   late ThemeMode _themeMode;
@@ -131,6 +137,20 @@ class SettingsController extends ChangeNotifier {
   /// Fast direct allowed at all (false only for "Router only"). Also what
   /// this device answers when another phone asks for a direct link.
   bool get fastDirect => routeMode != routeRouter;
+
+  /// Transfer speed mode: 'balanced' (default) or 'max'.
+  String get speedMode {
+    final v = _prefs.getString(_kSpeedMode);
+    return speedModes.contains(v) ? v! : speedBalanced;
+  }
+
+  bool get maxSpeed => speedMode == speedMax;
+
+  Future<void> setSpeedMode(String v) async {
+    if (!speedModes.contains(v)) return;
+    await _prefs.setString(_kSpeedMode, v);
+    notifyListeners();
+  }
 
   Future<void> _setBool(String k, bool v) async {
     await _prefs.setBool(k, v);

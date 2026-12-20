@@ -281,7 +281,9 @@ class TransferJob extends ChangeNotifier {
 
   void _maybeNotify() {
     final t = DateTime.now();
-    if (t.difference(_lastNotify).inMilliseconds >= 150) {
+    // ~20 fps refresh keeps progress rings and speed readouts smooth without
+    // rebuilding the widget tree on every single network chunk.
+    if (t.difference(_lastNotify).inMilliseconds >= 50) {
       _lastNotify = t;
       notifyListeners();
     }
