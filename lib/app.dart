@@ -55,12 +55,14 @@ class IsekaiDropApp extends StatelessWidget {
               final dark = Theme.of(context).brightness == Brightness.dark;
               final overlay = SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
-                statusBarIconBrightness:
-                    dark ? Brightness.light : Brightness.dark,
+                statusBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
                 statusBarBrightness: dark ? Brightness.dark : Brightness.light,
                 systemNavigationBarColor: Colors.transparent,
-                systemNavigationBarIconBrightness:
-                    dark ? Brightness.light : Brightness.dark,
+                systemNavigationBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
               );
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
@@ -68,9 +70,9 @@ class IsekaiDropApp extends StatelessWidget {
                   children: [
                     const Positioned.fill(child: PortalGlow()),
                     Theme(
-                      data: Theme.of(context).copyWith(
-                        scaffoldBackgroundColor: Colors.transparent,
-                      ),
+                      data: Theme.of(
+                        context,
+                      ).copyWith(scaffoldBackgroundColor: Colors.transparent),
                       child: child ?? const SizedBox.shrink(),
                     ),
                   ],

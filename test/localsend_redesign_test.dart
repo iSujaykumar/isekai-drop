@@ -11,6 +11,8 @@ import 'package:isekaidrop/engine/transfer_engine.dart';
 import 'package:isekaidrop/settings/settings_controller.dart';
 import 'package:isekaidrop/ui/app_scope.dart';
 import 'package:isekaidrop/ui/screens/about_screen.dart';
+import 'package:isekaidrop/ui/screens/history_screen.dart'
+    show historyRevealFolderLabel;
 import 'package:isekaidrop/ui/screens/home_screen.dart';
 import 'package:isekaidrop/ui/theme/app_theme.dart';
 import 'package:isekaidrop/ui/ui_env.dart';
@@ -262,6 +264,33 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('selected-tray')), findsOneWidget);
       expect(find.text('notes.txt'), findsOneWidget);
+    });
+
+    test(
+      'auto-selects 8 streams + 4 MiB buffers at >= 50 MB, 4 streams below',
+      () {
+        const below = kAutoMaxSpeedThresholdBytes - 1;
+        const atThreshold = kAutoMaxSpeedThresholdBytes;
+
+        final smallProfile = TransferSpeedProfile.forTransferBytes(below);
+        expect(smallProfile.laneStreams, 4);
+        expect(smallProfile.isMaxSpeed, isFalse);
+
+        final bigProfile = TransferSpeedProfile.forTransferBytes(atThreshold);
+        expect(bigProfile.laneStreams, 8);
+        expect(bigProfile.laneWriteBlock, 4 * 1024 * 1024);
+        expect(bigProfile.socketBufferBytes, 4 * 1024 * 1024);
+        expect(bigProfile.isMaxSpeed, isTrue);
+
+        expect(engine.profileForBytes(below).laneStreams, 4);
+        expect(engine.profileForBytes(atThreshold).laneStreams, 8);
+      },
+    );
+
+    test('History context menu label matches each desktop OS', () {
+      expect(historyRevealFolderLabel('macos'), 'Reveal in Finder');
+      expect(historyRevealFolderLabel('windows'), 'Show in File Explorer');
+      expect(historyRevealFolderLabel('linux'), 'Show in Folder');
     });
   });
 }

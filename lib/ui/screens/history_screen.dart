@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
 import '../../engine/transfer_engine.dart';
@@ -5,6 +7,14 @@ import '../app_scope.dart';
 import '../file_actions.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
+
+/// OS-aware label for revealing a received file in the system file manager.
+String historyRevealFolderLabel([String? os]) =>
+    switch (os ?? Platform.operatingSystem) {
+      'macos' => 'Reveal in Finder',
+      'windows' => 'Show in File Explorer',
+      _ => 'Show in Folder',
+    };
 
 /// Real, saved transfer history (this device only). No file contents.
 class HistoryScreen extends StatelessWidget {
@@ -277,9 +287,9 @@ class HistoryScreen extends StatelessWidget {
         if (canOpen)
           const PopupMenuItem(value: 'open', child: Text('Open file')),
         if (canOpen)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'folder',
-            child: Text('Show in File Explorer'),
+            child: Text(historyRevealFolderLabel()),
           ),
         const PopupMenuItem(value: 'remove', child: Text('Remove')),
       ],

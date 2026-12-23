@@ -75,6 +75,9 @@ String newLaneToken() => randomHex(32);
 /// directions) pinned a lot of RAM on phones. 256 KiB is enough for a
 /// steady send; the kernel may still use its own smaller automatic size.
 String tuneSocketBuffers(Socket s, {int bytes = 256 * 1024}) {
+  try {
+    s.setOption(SocketOption.tcpNoDelay, true);
+  } catch (_) {}
   if (!(Platform.isLinux || Platform.isAndroid)) return 'os-auto';
   int? max(String name) {
     try {

@@ -59,12 +59,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.didChangeDependencies();
     final scope = AppScope.of(context);
     final e = scope.engine;
-    // Automatically select the fastest reliable stream setting in the background.
-    final autoMax = !Platform.isAndroid && !Platform.isIOS;
     if (e != _engine) {
       _engine?.removeListener(_onEngine);
       _engine = e..addListener(_onEngine);
-      e.setMaxSpeedMode(autoMax);
       WidgetsBinding.instance.addPostFrameCallback((_) => _onEngine());
     }
   }

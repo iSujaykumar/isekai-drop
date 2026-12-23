@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class MediaWriter(private val context: Context) {
     private class Item(val uri: Uri, val pfd: ParcelFileDescriptor) {
         val out = FileOutputStream(pfd.fileDescriptor)
+        val md: MessageDigest = MessageDigest.getInstance("SHA-256")
     }
 
     private val items = ConcurrentHashMap<Int, Item>()
@@ -44,7 +45,10 @@ class MediaWriter(private val context: Context) {
                 )
                 "mediaOpen" -> result.success(open(Uri.parse(call.argument<String>("id")!!)))
                 "mediaWrite" -> {
-                    item(call).out.write(call.argument<ByteArray>("b")!!)
+                    val bytes = call.argument<ByteArray>("b")!!
+                    val it = item(call)
+                    it.out.write(bytes)
+                    it.md.update(bytes)
                     result.success(null)
                 }
                 "mediaSize" -> result.success(item(call).out.channel.size())
@@ -104,17 +108,43 @@ class MediaWriter(private val context: Context) {
             ?: throw IllegalStateException("open failed")
         val it = Item(uri, pfd)
         val size = it.out.channel.size()
+        if (size > 0L) seedDigest(it, size)
         it.out.channel.position(size)
         val h = next.getAndIncrement()
         items[h] = it
         return mapOf("h" to h, "size" to size)
     }
 
-    /** Native SHA-256 of everything written, read back from byte 0. */
+    /** Seeds the incremental SHA-256 from bytes already written before resume. */
+    private fun seedDigest(it: Item, size: Long) {
+        val ch = FileInputStream(it.pfd.fileDescriptor).channel
+        val buf = ByteBuffer.allocate(1 shl 20)
+        var pos = 0L
+        while (pos < size) {
+            buf.clear()
+            val n = ch.read(buf, pos)
+            if (n <= 0) break
+            buf.flip()
+            it.md.update(buf)
+            pos += n
+        }
+    }
+
+    /** Returns the incrementally computed SHA-256 with zero 99% re-read pause. */
     private fun hash(it: Item): String {
         it.out.flush()
-        // Positional reads: the write position is not moved. The stream
-        // does not own the descriptor, so it is not closed here.
+        val digestBytes = try {
+            (it.md.clone() as MessageDigest).digest()
+        } catch (_: CloneNotSupportedException) {
+            readBackDigest(it)
+        }
+        val sb = StringBuilder(64)
+        for (b in digestBytes) sb.append(String.format("%02x", b.toInt() and 0xff))
+        return sb.toString()
+    }
+
+    /** Fallback full read-back only if MessageDigest.clone() is unavailable. */
+    private fun readBackDigest(it: Item): ByteArray {
         val ch = FileInputStream(it.pfd.fileDescriptor).channel
         val md = MessageDigest.getInstance("SHA-256")
         val buf = ByteBuffer.allocate(1 shl 20)
@@ -127,9 +157,7 @@ class MediaWriter(private val context: Context) {
             md.update(buf)
             pos += n
         }
-        val sb = StringBuilder(64)
-        for (b in md.digest()) sb.append(String.format("%02x", b.toInt() and 0xff))
-        return sb.toString()
+        return md.digest()
     }
 
     /** Verified: make the item visible. Returns where it was saved. */

@@ -1,4 +1,8 @@
-/// Transfer speed presets: Balanced (safe default) vs Max Speed.
+/// Automatically switch to 8 parallel streams + 4 MiB buffers at or above
+/// 50 MB so small transfers stay lean and large files fly with zero toggles.
+const int kAutoMaxSpeedThresholdBytes = 50 * 1024 * 1024;
+
+/// Transfer speed presets: Balanced (small files) vs Max Speed (large files).
 ///
 /// Both modes keep full TLS 1.3 encryption and full SHA-256 verification.
 class TransferSpeedProfile {
@@ -24,7 +28,7 @@ class TransferSpeedProfile {
   final int laneStreams;
   final int socketBufferBytes;
 
-  /// Safe everyday default (Audit #68 bounded memory cap).
+  /// Safe everyday profile for files below 50 MB (4 parallel streams).
   static const balanced = TransferSpeedProfile(
     isMaxSpeed: false,
     flowWindowBytes: 2 * 1024 * 1024,
@@ -37,7 +41,7 @@ class TransferSpeedProfile {
     socketBufferBytes: 256 * 1024,
   );
 
-  /// High-throughput mode: larger streaming buffers and more parallel lanes.
+  /// High-throughput profile for files >= 50 MB (8 streams + 4 MiB buffers).
   static const maxSpeed = TransferSpeedProfile(
     isMaxSpeed: true,
     flowWindowBytes: 24 * 1024 * 1024,
@@ -47,8 +51,13 @@ class TransferSpeedProfile {
     laneWriteBlock: 4 * 1024 * 1024,
     laneMaxInFlight: 24 * 1024 * 1024,
     laneStreams: 8,
-    socketBufferBytes: 1024 * 1024,
+    socketBufferBytes: 4 * 1024 * 1024,
   );
+
+  /// Picks 8 streams + 4 MiB buffers automatically for transfers >= 50 MB,
+  /// and 4 streams for smaller transfers.
+  static TransferSpeedProfile forTransferBytes(int totalBytes) =>
+      totalBytes >= kAutoMaxSpeedThresholdBytes ? maxSpeed : balanced;
 }
 
 const String kMaxSpeedNote =

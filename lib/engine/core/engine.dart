@@ -409,10 +409,27 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
     notifyListeners();
   }
 
-  /// Parallel lane streams to request/accept for the active speed profile.
-  int get _activeLaneStreams => _maxSpeedMode
-      ? TransferSpeedProfile.maxSpeed.laneStreams
-      : laneStreams.clamp(1, kLaneMaxStreams);
+  /// Picks the transfer speed profile automatically from [totalBytes]:
+  /// >= 50 MB uses 8 parallel streams + 4 MiB buffers; smaller uses 4 streams.
+  TransferSpeedProfile profileForBytes(int totalBytes) {
+    final base = _maxSpeedMode
+        ? TransferSpeedProfile.maxSpeed
+        : TransferSpeedProfile.forTransferBytes(totalBytes);
+    if (laneStreams < kLaneStreams) {
+      return TransferSpeedProfile(
+        isMaxSpeed: base.isMaxSpeed,
+        flowWindowBytes: base.flowWindowBytes,
+        flowCreditBytes: base.flowCreditBytes,
+        flushEveryBytes: base.flushEveryBytes,
+        laneBatchBytes: base.laneBatchBytes,
+        laneWriteBlock: base.laneWriteBlock,
+        laneMaxInFlight: base.laneMaxInFlight,
+        laneStreams: laneStreams.clamp(1, kLaneMaxStreams),
+        socketBufferBytes: base.socketBufferBytes,
+      );
+    }
+    return base;
+  }
 
   /// 0.10.1: platform hooks for the Speed test.
   final SpeedProbes speedProbes;
@@ -2422,17 +2439,18 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
     };
     _jobs.insert(0, job);
     notifyListeners();
+    final rxProfile = profileForBytes(total);
     // 0.10.1: a data lane for the file bytes, when the sender supports it.
     if (useLanes && offer['lanes'] == 1) {
       try {
         if (debugFailLaneStart) throw const LaneException('debug');
         final want = offer['lane_streams'];
-        final profile = speedProfile;
+        final maxStreams = rxProfile.laneStreams.clamp(1, kLaneMaxStreams);
         lane = await LaneServer.start(
           bindAddress: bindAddress,
-          streams: want is int ? want.clamp(1, _activeLaneStreams) : 1,
-          writeBlock: profile.laneWriteBlock,
-          socketBufferBytes: profile.socketBufferBytes,
+          streams: want is int ? want.clamp(1, maxStreams) : 1,
+          writeBlock: rxProfile.laneWriteBlock,
+          socketBufferBytes: rxProfile.socketBufferBytes,
           keys: LaneKeys(
             certPem: identity.certPem,
             keyPem: identity.keyPem,
@@ -2487,7 +2505,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       }
     }
     final lastCredit = <int, int>{};
-    final creditBytes = speedProfile.flowCreditBytes;
+    final creditBytes = rxProfile.flowCreditBytes;
     void noteRead(int fileIndex, int absoluteGot) {
       if (!useFlow) return;
       final last = lastCredit[fileIndex] ?? (offsets[fileIndex] ?? 0);
@@ -3374,6 +3392,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
           sock.add(jsonFrame({'t': p ? 'pause' : 'resume'}));
         } catch (_) {}
       };
+      final txTotalBytes = files.fold<int>(0, (sum, f) => sum + f.size);
+      final txProfile = profileForBytes(txTotalBytes);
       sock.add(
         jsonFrame({
           't': 'offer',
@@ -3382,8 +3402,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
             'via': job.route!.name,
           'tid': transferIdFor(dev.fingerprint, files),
           if (useLanes) 'lanes': 1,
-          if (useLanes && _activeLaneStreams > 1)
-            'lane_streams': _activeLaneStreams,
+          if (useLanes && txProfile.laneStreams > 1)
+            'lane_streams': txProfile.laneStreams,
           'flow': 1,
           'files': [
             for (final f in files)
@@ -3440,7 +3460,6 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       if (useLanes && la is Map && la['port'] is int && la['token'] is String) {
         try {
           if (debugFailLaneConnect) throw const LaneException('debug');
-          final profile = speedProfile;
           lane = await LaneClient.connect(
             host: sock.remoteAddress.address,
             port: la['port'] as int,
@@ -3449,8 +3468,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
               final int n when n >= 1 && n <= kLaneMaxStreams => n,
               _ => 1,
             },
-            maxInFlight: profile.laneMaxInFlight,
-            socketBufferBytes: profile.socketBufferBytes,
+            maxInFlight: txProfile.laneMaxInFlight,
+            socketBufferBytes: txProfile.socketBufferBytes,
             keys: LaneKeys(
               certPem: identity.certPem,
               keyPem: identity.keyPem,
@@ -3495,7 +3514,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
 
       /// Audit #68: do not hand the network more than the active profile's
       /// flow window past what the receiver has already read.
-      final activeProfile = speedProfile;
+      final activeProfile = txProfile;
       Future<int> waitRoom(int wired, int acked, int offset) async {
         var got = acked;
         final windowBytes = activeProfile.flowWindowBytes;
