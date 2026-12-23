@@ -153,28 +153,18 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('Home and Send: "Looking for devices..." is one row', (
+    testWidgets('Home: "Looking for nearby devices..." is one row', (
       t,
     ) async {
       _size(t, const Size(420, 2400));
       await _app(t, _empty);
       final home = find.ancestor(
-        of: find.text('Looking for devices...'),
+        of: find.text('Looking for nearby devices...'),
         matching: find.byType(EmptyLine),
       );
       expect(home, findsOneWidget);
-      // One row (radar + text), not a whole card with title and message.
       expect(t.getSize(home).height, lessThan(80));
-      // No empty trusted-devices card on Home.
       expect(find.text('Saved trusted devices'), findsNothing);
-      await t.tap(find.text('Send files'));
-      await t.pumpAndSettle();
-      final send = find.ancestor(
-        of: find.text('Looking for devices...'),
-        matching: find.byType(EmptyLine),
-      );
-      expect(send, findsOneWidget);
-      expect(t.getSize(send).height, lessThan(80));
     });
 
     testWidgets('History empty is one line', (t) async {
@@ -258,8 +248,6 @@ void main() {
             theme: AppTheme.light(),
             home: Scaffold(
               body: HomeScreen(
-                onSend: () {},
-                onConnect: () {},
                 networkLoad: () async =>
                     ConnectionInfo(method: 'Wi-Fi network', frequencyMhz: 5180),
               ),
@@ -294,7 +282,7 @@ void main() {
     await _app(t, _paired);
     final h = t.ensureSemantics();
     await t.pump();
-    for (final l in ['Nearby', 'History', 'Devices', 'Settings']) {
+    for (final l in ['Send', 'History', 'Settings']) {
       expect(find.bySemanticsLabel(RegExp('^$l')), findsWidgets);
     }
     await t.tap(
@@ -305,7 +293,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('Visible to nearby')), findsWidgets);
-    expect(find.bySemanticsLabel(RegExp('Auto-receive')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Auto-accept')), findsWidgets);
     h.dispose();
   });
 
@@ -316,7 +304,7 @@ void main() {
       _size(t, const Size(320, 640), text: 2);
       await _app(t, _paired, prefs: {'theme_mode': light ? 'light' : 'dark'});
       expect(t.takeException(), isNull);
-      for (final l in ['History', 'Devices', 'Settings', 'Nearby']) {
+      for (final l in ['History', 'Settings', 'Send']) {
         await t.tap(
           find.descendant(
             of: find.byType(NavigationBar),

@@ -183,8 +183,7 @@ class _NetworkStatusLineState extends State<NetworkStatusLine> {
                 ),
                 decoration: BoxDecoration(
                   color: IdGlass.fill(b),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: IdGlass.border(b)),
+                  borderRadius: BorderRadius.circular(IdRadii.pill),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

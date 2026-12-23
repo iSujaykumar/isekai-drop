@@ -12,7 +12,6 @@ import 'package:isekaidrop/engine/transfer_engine.dart';
 import 'package:isekaidrop/settings/settings_controller.dart';
 import 'package:isekaidrop/ui/app_scope.dart';
 import 'package:isekaidrop/ui/pairing_flow.dart' show showCodeCheckDialog;
-import 'package:isekaidrop/ui/screens/settings_screen.dart';
 import 'package:isekaidrop/ui/screens/transfer_screen.dart';
 import 'package:isekaidrop/ui/theme/app_theme.dart';
 import 'package:isekaidrop/ui/ui_env.dart';
@@ -156,7 +155,7 @@ void main() {
     ]) {
       final label = '${size.width.toInt()}x${size.height.toInt()}';
 
-      testWidgets('Home, Settings (Speed Mode), Devices, Transfer at $label', (
+      testWidgets('Send, History, Settings at $label', (
         t,
       ) async {
         t.view.physicalSize = size;
@@ -176,48 +175,24 @@ void main() {
         expect(t.takeException(), isNull);
 
         if (size.width < 680) {
-          // Verify phone bottom bar + compact Speed Mode pill on Home
           expect(find.byType(NavigationBar), findsOneWidget);
-          expect(find.byKey(const ValueKey('speed-mode-pill')), findsOneWidget);
+          expect(find.byKey(const ValueKey('speed-mode-pill')), findsNothing);
         } else {
-          // Desktop: docked sidebar + unified Nearby + Activity panel, no phone bar
           expect(find.byType(NavigationBar), findsNothing);
           expect(find.byKey(const ValueKey('desktop-sidebar')), findsOneWidget);
-          expect(
-            find.byKey(const ValueKey('desktop-activity-panel')),
-            findsOneWidget,
-          );
-          expect(find.text('Ready to send or receive'), findsOneWidget);
         }
 
-        // Open Settings and toggle Max Speed, checking required plain-English note
+        await t.tap(find.text('History').last);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+
         await t.tap(find.text('Settings').last);
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
-
-        final maxBtn = find.text('Max Speed');
-        final settingsScroll = find
-            .descendant(
-              of: find.byType(SettingsScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        await t.scrollUntilVisible(maxBtn, 160, scrollable: settingsScroll);
-        await t.ensureVisible(maxBtn);
-        await t.pumpAndSettle();
-        await t.tap(maxBtn);
-        await t.pumpAndSettle();
-        expect(settings.maxSpeed, isTrue);
-        expect(engine.maxSpeedMode, isTrue);
-        expect(
-          find.textContaining('Max Speed uses more RAM, CPU, and battery'),
-          findsOneWidget,
-        );
-
-        // Open Devices tab
-        await t.tap(find.text('Devices').last);
-        await t.pumpAndSettle();
-        expect(t.takeException(), isNull);
+        expect(find.text('Auto-accept from trusted devices'), findsOneWidget);
+        expect(find.text('Require code check for new devices'), findsOneWidget);
+        expect(find.text('Trusted devices'), findsOneWidget);
+        expect(find.text('Transfer speed mode'), findsNothing);
       });
 
       testWidgets(

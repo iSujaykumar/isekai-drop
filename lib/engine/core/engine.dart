@@ -2383,18 +2383,20 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       deviceId: dev.deviceId,
       peerVerified: dev.isVerified,
     );
-    // Auto-receive only from VERIFIED devices, and only when switched on.
-    // 0.9.1: or when the user just accepted a one-tap "pair and send" from
-    // this exact key for this exact transfer (one-time, expires quickly).
+    // 0.9.1: allow immediately when the user just accepted a one-tap
+    // "pair and send" from this exact key for this exact transfer.
     final pre = _preApproved.remove(dev.fingerprint);
     final preOk =
         pre != null &&
         tid != null &&
         pre.tid == tid &&
         DateTime.now().isBefore(pre.until);
-    // D3: or when "Always allow this device" is on (verified only).
+    // Auto-accept when switched on for trusted devices (never for revoked or
+    // key-changed devices), or per-device "Always allow" (verified devices).
     final auto =
-        preOk || (dev.isVerified && (dev.alwaysAllow || autoAccept(dev)));
+        preOk ||
+        (dev.isTrusted && autoAccept(dev)) ||
+        (dev.isVerified && dev.alwaysAllow);
     if (!auto && !await _ask(req)) {
       s.add(jsonFrame({'t': 'decline', 'reason': 'declined'}));
       await _closeDirect(resumedDirect);
@@ -3100,23 +3102,13 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
   }) async {
     final s = p._socket;
     final reader = FrameReader(s);
-    // A send to a device that is not paired (no QR match), and a plain
-    // first pairing whose caller asked for the code check, wait until this
-    // user said the other screen shows the same code. pair_req goes out at
-    // once so the other screen can show the code, but WITHOUT file names
-    // (count and size only) until the code was compared.
+    // When [confirmCode] is supplied (optional "Require code check" setting),
+    // wait until the sender confirms the 16-digit code and hide file names
+    // until compared. Otherwise proceed quietly with a single Decline/Accept
+    // prompt on the receiver.
     final wantsCode = !p.verifiedByQr && !codeCompared;
-    final askCode =
-        wantsCode &&
-        (confirmCode != null || (offer != null && offer.isNotEmpty));
-    if (askCode && confirmCode == null) {
-      s.destroy();
-      await reader.cancel();
-      throw const PairingException(
-        'Compare the code with the other device first. Nothing was sent.',
-      );
-    }
-    final showNames = p.verifiedByQr || codeCompared;
+    final askCode = wantsCode && confirmCode != null;
+    final showNames = p.verifiedByQr || codeCompared || !askCode;
     try {
       s.add(
         jsonFrame({
@@ -3146,7 +3138,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         answer.ignore();
         // The other device may answer first; this user still decides.
         final same = await Future.any<bool>([
-          confirmCode!(p.code),
+          confirmCode(p.code),
           // A "no" ends it at once; a "yes" still waits for this user.
           answer.then<bool>(
             (r) => r['t'] == 'pair_ok' ? Completer<bool>().future : true,

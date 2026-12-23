@@ -377,29 +377,19 @@ void main() {
   );
 
   group('receive settings', () {
-    test('auto-receive only for VERIFIED devices', () async {
+    test('auto-accept works for trusted devices and never for revoked', () async {
       await pair(a, b);
-      await b.engine.markDeviceVerified(b.engine.trustedDevices.single.id);
       b.auto = true;
       final f = await rnd(src, 'v.bin', 2000);
       final dev = a.engine.trustedDevices.single;
       var j = await done(await a.engine.send(dev, [FileSendSource(f)]));
       expect(j.state, JobState.completed);
-      expect(b.asked, isEmpty, reason: 'verified + auto: not asked');
-      // Make A only "trusted" on B (as if migrated): must be asked.
-      final onB = b.engine.trustedDevices.single;
-      await b.trust.addTrusted(
-        deviceId: onB.deviceId,
-        name: onB.name,
-        platform: onB.platform,
-        certPem: onB.certPem,
-        host: onB.lastHost,
-        port: onB.lastPort,
-        verified: false,
-      );
+      expect(b.asked, isEmpty, reason: 'trusted + auto: not asked');
+      // Revoking A blocks it even with auto-accept ON.
+      await b.engine.revokeTrustedDevice(b.engine.trustedDevices.single.id);
       j = await done(await a.engine.send(dev, [FileSendSource(f)]));
-      expect(j.state, JobState.completed);
-      expect(b.asked, hasLength(1));
+      expect(j.state, JobState.failed);
+      expect(b.asked, isEmpty);
     });
 
     test('receiving switched off declines with a clear message', () async {

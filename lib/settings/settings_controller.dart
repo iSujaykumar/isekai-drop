@@ -32,6 +32,7 @@ class SettingsController extends ChangeNotifier {
   static const _kNameByUser = 'device_name_by_user';
   static const _kRoute = 'route_mode';
   static const _kSpeedMode = 'speed_mode';
+  static const _kRequireCodeCheck = 'require_code_check';
   static const _kOnboarding = 'onboarding_done';
   // D2: the notification question was shown (no schema change: the
   // default "not yet" is safe).
@@ -98,8 +99,11 @@ class SettingsController extends ChangeNotifier {
   /// Receive files from trusted devices at all.
   bool get acceptFiles => _prefs.getBool(_kAccept) ?? true;
 
-  /// Accept without asking, ONLY from verified devices. Off by default.
+  /// Accept without asking from trusted devices. Off by default.
   bool get autoReceiveVerified => _prefs.getBool(_kAuto) ?? false;
+
+  /// Optional 16-digit code comparison for first-time pairing. Off by default.
+  bool get requireCodeCheck => _prefs.getBool(_kRequireCodeCheck) ?? false;
 
   /// Store file names in History (this device only).
   bool get historyFileNames => _prefs.getBool(_kNames) ?? true;
@@ -159,6 +163,7 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setAcceptFiles(bool v) => _setBool(_kAccept, v);
   Future<void> setAutoReceiveVerified(bool v) => _setBool(_kAuto, v);
+  Future<void> setRequireCodeCheck(bool v) => _setBool(_kRequireCodeCheck, v);
   Future<void> setHistoryFileNames(bool v) => _setBool(_kNames, v);
   Future<void> setVisibleOnNetwork(bool v) => _setBool(_kVisible, v);
 

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../engine/platform_engine.dart' show currentBuildNumber;
-import '../../engine/transfer_engine.dart';
-import '../app_scope.dart';
 import '../diag_report.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 
-/// Clean About screen: version, device key, and third-party licences only.
-/// Contains no external repository links.
+/// Clean About screen: version and third-party licences only.
+/// Contains no external repository links or raw key dumps.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, this.buildNumber = currentBuildNumber});
 
@@ -16,20 +14,18 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final engine = AppScope.of(context).engine;
     final theme = Theme.of(context);
-    final fp = engine.myFingerprint;
     return Scaffold(
       appBar: AppBar(title: const Text('About')),
       body: PageBody(
         children: [
           SectionCard(
-            title: 'Version',
+            title: 'Isekai Drop',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Isekai Drop $kAppVersion',
+                  'Version $kAppVersion',
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 2),
@@ -49,29 +45,6 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: IdSpacing.xs),
                 Text(
                   'Private, direct encrypted file sharing between your devices.',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          SectionCard(
-            title: 'This device\'s key',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Short: ${shortFingerprint(fp)}',
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: IdSpacing.xs),
-                SelectableText(
-                  fp,
-                  style: const TextStyle(fontFamily: 'monospace'),
-                ),
-                const SizedBox(height: IdSpacing.xs),
-                Text(
-                  'Your other devices recognize this device by this key. It '
-                  'changes only if the app is reinstalled or reset.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],

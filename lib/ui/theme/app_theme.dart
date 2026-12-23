@@ -1,9 +1,10 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'design_tokens.dart';
 
-/// Builds the dark and light themes from the design tokens.
+/// Builds the calm studio-grade Dark and Light themes from design tokens.
 class AppTheme {
   AppTheme._();
 
@@ -17,60 +18,56 @@ class AppTheme {
         ? IdColors.darkBackground
         : IdColors.lightBackground;
     final surface = IdGlass.solid(brightness);
+    final innerSurface = IdGlass.inner(brightness);
     final onSurface = dark ? IdColors.darkOnSurface : IdColors.lightOnSurface;
     final muted = dark
         ? IdColors.darkOnSurfaceMuted
         : IdColors.lightOnSurfaceMuted;
-    final primary = dark ? IdColors.accentGlow : IdColors.linkLight;
+    final accent = dark ? IdColors.accentDark : IdColors.accentLight;
+    // Slightly shifted text/link primary so every surface clears WCAG AA >= 4.5:1.
+    final primaryText = dark
+        ? const Color(0xFF4DA3FF)
+        : const Color(0xFF0066D6);
     final onPrimary = dark ? IdColors.darkBackground : Colors.white;
-    final border = IdGlass.border(brightness);
-    final glass = IdGlass.fill(brightness);
-    final focus = dark ? IdColors.accentBlue : IdColors.linkLight;
-    final onGradient = IdColors.onGradient(brightness);
-    final pill = dark ? IdColors.pill : IdColors.pillLight;
-    final onPill = dark ? IdColors.pillText : IdColors.pillLightText;
+    final divider = IdGlass.border(brightness);
     final error = dark ? IdColors.danger : IdColors.lightDanger;
-    final onError = dark ? IdColors.darkBackground : Colors.white;
 
     final scheme =
-        ColorScheme.fromSeed(seedColor: focus, brightness: brightness).copyWith(
-          primary: primary,
+        ColorScheme.fromSeed(
+          seedColor: accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: primaryText,
           onPrimary: onPrimary,
-          secondary: focus,
-          onSecondary: onGradient,
+          secondary: accent,
+          onSecondary: Colors.white,
           surface: surface,
           onSurface: onSurface,
           onSurfaceVariant: muted,
-          outline: border,
+          outline: divider,
+          outlineVariant: divider,
           error: error,
-          onError: onError,
+          onError: dark ? IdColors.darkBackground : Colors.white,
         );
 
-    final outline = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(IdRadii.md),
-      borderSide: BorderSide(color: border),
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(IdRadii.sm),
+      borderSide: BorderSide.none,
     );
 
-    TextStyle display(double size, FontWeight weight, {double spacing = 0}) =>
-        TextStyle(
-          fontFamily: IdFonts.display,
-          fontSize: size,
-          fontWeight: weight,
-          letterSpacing: spacing,
-          color: onSurface,
-        );
-    TextStyle body(
+    TextStyle text(
       double size,
       Color color, {
       FontWeight weight = FontWeight.w400,
+      double? spacing,
     }) => TextStyle(
-      fontFamily: IdFonts.body,
       fontSize: size,
       fontWeight: weight,
+      letterSpacing: spacing,
       color: color,
     );
 
-    final shapePill = RoundedRectangleBorder(
+    final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(IdRadii.button),
     );
 
@@ -78,9 +75,6 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      fontFamily: IdFonts.body,
-      // Opaque, so the contrast test measures real text-on-background.
-      // The running app paints [PortalGlow] and makes scaffolds transparent.
       scaffoldBackgroundColor: background,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -93,82 +87,113 @@ class AppTheme {
       ),
       extensions: [dark ? IdStatusColors.dark : IdStatusColors.light],
       splashFactory: InkSparkle.splashFactory,
-      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(color: divider, thickness: 0.6, space: 1),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness:
+              dark ? Brightness.light : Brightness.dark,
+        ),
         foregroundColor: onSurface,
-        titleTextStyle: display(20, FontWeight.w600, spacing: -0.4),
+        titleTextStyle: text(
+          IdTypeSizes.title,
+          onSurface,
+          weight: FontWeight.w600,
+          spacing: -0.2,
+        ),
         iconTheme: IconThemeData(color: onSurface),
       ),
       cardTheme: CardThemeData(
-        color: glass,
-        elevation: 0,
-        shadowColor: Colors.transparent,
+        color: surface,
+        elevation: dark ? 0 : 1,
+        shadowColor: dark ? Colors.transparent : const Color(0x0D000000),
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: IdSpacing.cardGap),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.card),
-          side: BorderSide(color: border),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: surface,
+        backgroundColor: dark ? IdColors.darkSurfaceRaised : surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: dark ? 4 : 8,
+        shadowColor: const Color(0x28000000),
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         constraints: const BoxConstraints(maxWidth: 440),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.panel),
-          side: BorderSide(color: border),
         ),
-        titleTextStyle: display(20, FontWeight.w600),
-        contentTextStyle: body(14, onSurface),
+        titleTextStyle: text(
+          IdTypeSizes.title,
+          onSurface,
+          weight: FontWeight.w600,
+        ),
+        contentTextStyle: text(IdTypeSizes.body, onSurface),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surface,
+        backgroundColor: dark ? IdColors.darkSurfaceRaised : surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(
+        elevation: dark ? 4 : 8,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
             top: Radius.circular(IdRadii.panel),
           ),
-          side: BorderSide(color: border),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: dark ? IdColors.darkSurfaceRaised : surface,
-        contentTextStyle: body(14, dark ? IdColors.darkOnSurface : onSurface),
+        backgroundColor: dark
+            ? IdColors.darkSurfaceRaised
+            : IdColors.darkSurface,
+        contentTextStyle: text(IdTypeSizes.body, Colors.white),
         behavior: SnackBarBehavior.floating,
-        elevation: 0,
+        elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IdRadii.md),
-          side: BorderSide(color: border),
+          borderRadius: BorderRadius.circular(IdRadii.sm),
         ),
       ),
       textTheme: TextTheme(
-        displaySmall: display(
-          IdTypeSizes.display,
-          FontWeight.w600,
-          spacing: -0.68,
-        ),
-        headlineSmall: display(
+        displaySmall: text(
           IdTypeSizes.headline,
-          FontWeight.w600,
-          spacing: -0.56,
+          onSurface,
+          weight: FontWeight.w700,
+          spacing: -0.4,
         ),
-        titleLarge: display(20, FontWeight.w600, spacing: -0.4),
-        titleMedium: display(IdTypeSizes.title, FontWeight.w600),
-        titleSmall: body(14, onSurface, weight: FontWeight.w600),
-        bodyLarge: body(IdTypeSizes.body, onSurface),
-        bodyMedium: body(IdTypeSizes.body, onSurface),
-        bodySmall: body(IdTypeSizes.caption, muted),
-        labelLarge: body(16, onSurface, weight: FontWeight.w600),
-        labelMedium: body(12, onSurface, weight: FontWeight.w500),
-        labelSmall: body(IdTypeSizes.navLabel, muted, weight: FontWeight.w500),
+        headlineSmall: text(
+          IdTypeSizes.headline,
+          onSurface,
+          weight: FontWeight.w700,
+          spacing: -0.4,
+        ),
+        titleLarge: text(
+          IdTypeSizes.title,
+          onSurface,
+          weight: FontWeight.w600,
+          spacing: -0.2,
+        ),
+        titleMedium: text(
+          IdTypeSizes.title,
+          onSurface,
+          weight: FontWeight.w600,
+        ),
+        titleSmall: text(IdTypeSizes.body, onSurface, weight: FontWeight.w600),
+        bodyLarge: text(IdTypeSizes.body, onSurface),
+        bodyMedium: text(IdTypeSizes.body, onSurface),
+        bodySmall: text(IdTypeSizes.caption, muted),
+        labelLarge: text(IdTypeSizes.body, onSurface, weight: FontWeight.w600),
+        labelMedium: text(
+          IdTypeSizes.caption,
+          onSurface,
+          weight: FontWeight.w500,
+        ),
+        labelSmall: text(IdTypeSizes.caption, muted, weight: FontWeight.w500),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
@@ -177,28 +202,22 @@ class AppTheme {
             Size(48, IdLayout.minTouchTarget),
           ),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           ),
-          shape: WidgetStatePropertyAll(shapePill),
+          shape: WidgetStatePropertyAll(controlShape),
           foregroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.disabled)) return muted;
-            return onPill;
+            return Colors.white;
           }),
-          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-          overlayColor: WidgetStatePropertyAll(onPill.withValues(alpha: 0.08)),
+          backgroundColor: WidgetStateProperty.resolveWith((s) {
+            if (s.contains(WidgetState.disabled)) {
+              return muted.withValues(alpha: 0.20);
+            }
+            return accent;
+          }),
           textStyle: WidgetStatePropertyAll(
-            body(16, onPill, weight: FontWeight.w700),
+            text(IdTypeSizes.body, Colors.white, weight: FontWeight.w600),
           ),
-          backgroundBuilder: (context, states, child) {
-            final disabled = states.contains(WidgetState.disabled);
-            return DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(IdRadii.button),
-                color: disabled ? muted.withValues(alpha: 0.18) : pill,
-              ),
-              child: child,
-            );
-          },
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -207,24 +226,24 @@ class AppTheme {
           minimumSize: const WidgetStatePropertyAll(
             Size(48, IdLayout.minTouchTarget),
           ),
-          foregroundColor: WidgetStatePropertyAll(onSurface),
-          backgroundColor: WidgetStatePropertyAll(glass),
-          side: WidgetStatePropertyAll(BorderSide(color: border)),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(IdRadii.button),
-            ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           ),
+          foregroundColor: WidgetStatePropertyAll(onSurface),
+          backgroundColor: WidgetStatePropertyAll(innerSurface),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: WidgetStatePropertyAll(controlShape),
           textStyle: WidgetStatePropertyAll(
-            body(14, onSurface, weight: FontWeight.w600),
+            text(IdTypeSizes.body, onSurface, weight: FontWeight.w600),
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primary,
-          textStyle: body(14, primary, weight: FontWeight.w500),
+          foregroundColor: accent,
+          textStyle: text(IdTypeSizes.body, accent, weight: FontWeight.w600),
           minimumSize: const Size(48, IdLayout.minTouchTarget),
+          shape: controlShape,
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -232,127 +251,118 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: glass,
+        fillColor: innerSurface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
         ),
-        hintStyle: body(14, muted),
-        labelStyle: body(14, muted),
-        border: outline,
-        enabledBorder: outline,
-        focusedBorder: outline.copyWith(
-          borderSide: BorderSide(color: focus, width: 1.5),
+        hintStyle: text(IdTypeSizes.body, muted),
+        labelStyle: text(IdTypeSizes.body, muted),
+        border: inputBorder,
+        enabledBorder: inputBorder,
+        focusedBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: accent, width: 1.5),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: glass,
-        selectedColor: focus.withValues(alpha: 0.18),
-        disabledColor: glass,
-        side: BorderSide(color: border),
-        shape: const StadiumBorder(),
-        labelStyle: body(13, onSurface, weight: FontWeight.w500),
-        secondaryLabelStyle: body(13, onSurface, weight: FontWeight.w600),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        backgroundColor: innerSurface,
+        selectedColor: accent.withValues(alpha: 0.16),
+        disabledColor: innerSurface,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IdRadii.sm),
+        ),
+        labelStyle: text(
+          IdTypeSizes.caption,
+          onSurface,
+          weight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: text(
+          IdTypeSizes.caption,
+          onSurface,
+          weight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.selected)) {
-              return focus.withValues(alpha: dark ? 0.35 : 0.16);
+              return accent.withValues(alpha: dark ? 0.28 : 0.14);
             }
-            return glass;
+            return innerSurface;
           }),
-          foregroundColor: WidgetStatePropertyAll(onSurface),
-          side: WidgetStatePropertyAll(BorderSide(color: border)),
+          foregroundColor: WidgetStateProperty.resolveWith((s) {
+            if (s.contains(WidgetState.selected)) return accent;
+            return onSurface;
+          }),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: WidgetStatePropertyAll(controlShape),
           textStyle: WidgetStatePropertyAll(
-            body(14, onSurface, weight: FontWeight.w500),
+            text(IdTypeSizes.body, onSurface, weight: FontWeight.w500),
           ),
           visualDensity: VisualDensity.standard,
         ),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return Colors.white;
-          return muted;
-        }),
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return focus;
-          return dark ? IdColors.darkSurfaceRaised : glass;
+          if (s.contains(WidgetState.selected)) return accent;
+          return dark ? const Color(0xFF3A3A3C) : const Color(0xFFD1D1D6);
         }),
-        trackOutlineColor: WidgetStatePropertyAll(border),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return focus;
+          if (s.contains(WidgetState.selected)) return accent;
           return Colors.transparent;
         }),
         checkColor: const WidgetStatePropertyAll(Colors.white),
-        side: BorderSide(color: border, width: 1.4),
+        side: BorderSide(color: muted, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: focus,
-        linearTrackColor: border,
+        color: accent,
+        linearTrackColor: innerSurface,
         linearMinHeight: 6,
-        circularTrackColor: border,
+        circularTrackColor: innerSurface,
       ),
       navigationBarTheme: NavigationBarThemeData(
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
+        indicatorColor: accent.withValues(alpha: dark ? 0.22 : 0.12),
         indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith((s) {
           final selected = s.contains(WidgetState.selected);
-          return IconThemeData(size: 22, color: selected ? primary : muted);
+          return IconThemeData(size: 22, color: selected ? accent : muted);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final selected = s.contains(WidgetState.selected);
-          return body(
+          return text(
             IdTypeSizes.navLabel,
-            selected ? primary : muted,
-            weight: selected ? FontWeight.w600 : FontWeight.w400,
+            selected ? accent : muted,
+            weight: selected ? FontWeight.w600 : FontWeight.w500,
           );
         }),
-      ),
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        indicatorColor: primary.withValues(alpha: dark ? 0.16 : 0.10),
-        indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IdRadii.md),
-        ),
-        selectedIconTheme: IconThemeData(color: primary, size: 22),
-        unselectedIconTheme: IconThemeData(color: muted, size: 22),
-        selectedLabelTextStyle: body(
-          IdTypeSizes.navLabel,
-          primary,
-          weight: FontWeight.w600,
-        ),
-        unselectedLabelTextStyle: body(
-          IdTypeSizes.navLabel,
-          muted,
-          weight: FontWeight.w500,
-        ),
-        labelType: NavigationRailLabelType.all,
-        minWidth: 84,
-        useIndicator: true,
       ),
       listTileTheme: ListTileThemeData(
         iconColor: muted,
         textColor: onSurface,
-        titleTextStyle: body(14, onSurface, weight: FontWeight.w500),
-        subtitleTextStyle: body(12, muted),
+        titleTextStyle: text(
+          IdTypeSizes.body,
+          onSurface,
+          weight: FontWeight.w500,
+        ),
+        subtitleTextStyle: text(IdTypeSizes.caption, muted),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: border),
+          color: dark ? IdColors.darkSurfaceRaised : IdColors.darkSurface,
+          borderRadius: BorderRadius.circular(IdRadii.sm),
         ),
-        textStyle: body(12, onSurface),
+        textStyle: text(IdTypeSizes.caption, Colors.white),
       ),
     );
   }

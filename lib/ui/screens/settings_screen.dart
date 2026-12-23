@@ -5,7 +5,6 @@ import '../diag_report.dart' show kAppVersion;
 import '../guides/guides.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
-import '../widgets/speed_mode_control.dart';
 import 'about_screen.dart';
 import 'fast_direct_screen.dart';
 
@@ -54,9 +53,9 @@ class SettingsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Turn on auto-receive?'),
+        title: const Text('Turn on auto-accept?'),
         content: const Text(
-          'Devices marked "Verified" will be able to send files without asking '
+          'Your trusted devices will be able to send files without asking '
           'you first. You can turn this off at any time.',
         ),
         actions: [
@@ -82,16 +81,15 @@ class SettingsScreen extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         final theme = Theme.of(context);
-        Widget kicker(String text) => Padding(
+        Widget sectionHeading(String text) => Padding(
           padding: const EdgeInsets.only(
             top: IdSpacing.sm,
             bottom: IdSpacing.sm,
           ),
           child: Text(
             text,
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w700,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         );
@@ -99,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
         final generalSection = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            kicker('GENERAL'),
+            sectionHeading('General'),
             SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,26 +161,56 @@ class SettingsScreen extends StatelessWidget {
         final transfersSection = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            kicker('TRANSFERS'),
+            sectionHeading('Transfers'),
             SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SpeedModeSetting(),
+                  SettingSwitch(
+                    value: settings.autoReceiveVerified,
+                    onChanged: (v) => _setAuto(context, v),
+                    title: 'Auto-accept from trusted devices',
+                    summary: 'Off: you are asked every time (recommended)',
+                    info:
+                        'Off: you are asked every time (recommended). On: files sent from '
+                        'devices you previously trusted download automatically without asking. '
+                        'Blocked or changed-key devices are always refused.',
+                  ),
+                  SettingSwitch(
+                    value: settings.requireCodeCheck,
+                    onChanged: (v) => settings.setRequireCodeCheck(v),
+                    title: 'Require code check for new devices',
+                    summary: 'Off: accept new devices with one tap',
+                    info:
+                        'Off (default): first-time sends show a simple Decline / Accept prompt. '
+                        'On: both screens also display a 16-digit code to compare before accepting.',
+                  ),
+                  if (onTrusted != null)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      minTileHeight: IdLayout.minTouchTarget,
+                      leading: const Icon(Icons.devices_outlined),
+                      title: const Text('Trusted devices'),
+                      subtitle: ListenableBuilder(
+                        listenable: scope.engine,
+                        builder: (context, _) {
+                          final count = scope.engine.trustedDevices
+                              .where((d) => d.isTrusted)
+                              .length;
+                          return Text(
+                            count == 0
+                                ? 'No trusted devices yet'
+                                : formatCount(count, 'device'),
+                          );
+                        },
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: onTrusted,
+                    ),
                   if (scope.engine.canHostDirect) ...[
                     const Divider(height: IdSpacing.lg),
                     const FastDirectSetting(),
                   ],
-                  const Divider(height: IdSpacing.lg),
-                  SettingSwitch(
-                    value: settings.autoReceiveVerified,
-                    onChanged: (v) => _setAuto(context, v),
-                    title: 'Auto-receive from verified devices',
-                    summary: 'Off: you are asked every time (recommended)',
-                    info:
-                        'Off: you are asked every time (recommended). On: only devices marked '
-                        '"Verified" can send without asking. All other devices still ask.',
-                  ),
                   ListenableBuilder(
                     listenable: scope.engine,
                     builder: (context, _) => ListTile(
@@ -201,7 +229,7 @@ class SettingsScreen extends StatelessWidget {
         final helpSection = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            kicker('HELP & ABOUT'),
+            sectionHeading('Help & About'),
             SectionCard(
               child: Column(
                 children: [
@@ -227,7 +255,7 @@ class SettingsScreen extends StatelessWidget {
                     leading: const Icon(Icons.info_outline),
                     title: const Text('About Isekai Drop'),
                     subtitle: const Text(
-                      'Version $kAppVersion · device key & open-source licences',
+                      'Version $kAppVersion · open-source licences',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(

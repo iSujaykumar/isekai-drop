@@ -184,7 +184,7 @@ void main() {
     expect(find.byKey(const ValueKey('transfer-retry')), findsOneWidget);
     await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Codes: none recorded'), findsOneWidget);
+    expect(find.textContaining('Moved:'), findsOneWidget);
     await _end(tester);
   });
 

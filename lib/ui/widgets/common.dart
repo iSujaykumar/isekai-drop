@@ -23,9 +23,12 @@ class SectionCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: IdSpacing.cardGap),
       child: Material(
         color: IdGlass.fill(b),
+        elevation: b == Brightness.dark ? 0 : 1,
+        shadowColor: b == Brightness.dark
+            ? Colors.transparent
+            : const Color(0x0D000000),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.card),
-          side: BorderSide(color: IdGlass.border(b)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(IdSpacing.md),

@@ -51,16 +51,32 @@ class IsekaiDropApp extends StatelessWidget {
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: settings.themeMode,
-            builder: (context, child) => Stack(
-              children: [
-                const Positioned.fill(child: PortalGlow()),
-                Theme(
-                  data: Theme.of(context)
-                      .copyWith(scaffoldBackgroundColor: Colors.transparent),
-                  child: child ?? const SizedBox.shrink(),
+            builder: (context, child) {
+              final dark = Theme.of(context).brightness == Brightness.dark;
+              final overlay = SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness:
+                    dark ? Brightness.light : Brightness.dark,
+                statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+                systemNavigationBarColor: Colors.transparent,
+                systemNavigationBarIconBrightness:
+                    dark ? Brightness.light : Brightness.dark,
+              );
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlay,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: PortalGlow()),
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        scaffoldBackgroundColor: Colors.transparent,
+                      ),
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
             home: showOnboarding && !settings.onboardingDone
                 ? OnboardingScreen(onDone: settings.markOnboardingDone)
                 : const AppShell(),

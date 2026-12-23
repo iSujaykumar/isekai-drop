@@ -11,7 +11,6 @@ import '../app_scope.dart';
 import '../file_actions.dart';
 import '../pairing_flow.dart' show runCodeCheckedSend;
 import '../shell_nav.dart';
-import 'benchmark_screen.dart' show saveJobAsBenchmark;
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/transfer_parts.dart';
@@ -164,12 +163,12 @@ class _TransferScreenState extends State<TransferScreen> {
       ),
     );
     if (ok != true || !context.mounted) return;
-    // C2: the new key is checked with the 16-digit code before sending.
     final next = await runCodeCheckedSend(
       context,
       who: job.peerName,
       problemTitle: 'Not paired',
       unreachable: 'Could not reach ${job.peerName}.',
+      requireCode: AppScope.of(context).settings.requireCodeCheck,
       start: (confirmCode) =>
           engine.forgetAndPairAgain(job, confirmCode: confirmCode),
     );
@@ -531,12 +530,6 @@ class _TransferScreenState extends State<TransferScreen> {
                       Icons.ios_share,
                       () => shareFiles(job.savedTo),
                     ),
-                  if (benchmarkBlocker(job) == null)
-                    _btn(
-                      'Save as benchmark run',
-                      Icons.speed,
-                      () => saveJobAsBenchmark(context, job),
-                    ),
                   FilledButton.icon(
                     key: const ValueKey('transfer-send-more'),
                     style: FilledButton.styleFrom(
@@ -635,11 +628,6 @@ class _TransferScreenState extends State<TransferScreen> {
   List<Widget> _failed(BuildContext context) {
     final theme = Theme.of(context);
     final (problem, fix) = splitProblem(job.message ?? 'The transfer failed.');
-    final engine = AppScope.of(context).engine;
-    final codes = [
-      for (final e in engine.diagLog.entries)
-        if (!e.at.toUtc().isBefore(job.createdAt)) e,
-    ];
     return [
       Card(
         child: Padding(
@@ -724,15 +712,10 @@ class _TransferScreenState extends State<TransferScreen> {
                     child: SelectableText(
                       [
                         'Message: ${job.message ?? '-'}',
-                        if (job.routeLine != null) 'Route: ${job.routeLine}',
-                        if (job.routeNote != null)
-                          'Route note: ${job.routeNote}',
                         'Moved: ${formatBytes(job.bytesDone)} of '
                             '${formatBytes(job.totalBytes)}, '
                             '${job.filesDone} of ${job.fileCount} files verified',
                         'Time: ${_fmtDuration(job.elapsed)}',
-                        if (codes.isEmpty) 'Codes: none recorded',
-                        for (final e in codes.take(5)) 'Code: ${e.kind}',
                       ].join('\n'),
                       style: theme.textTheme.bodySmall,
                     ),

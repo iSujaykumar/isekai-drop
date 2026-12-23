@@ -16,7 +16,9 @@ Future<void> startPairingFlow(
   String? expectFingerprint,
   String? peerName,
 }) async {
-  final engine = AppScope.of(context).engine;
+  final scope = AppScope.of(context);
+  final engine = scope.engine;
+  final requireCode = scope.settings.requireCodeCheck;
   final messenger = ScaffoldMessenger.of(context);
   final nav = Navigator.of(context);
   showDialog<void>(
@@ -78,15 +80,15 @@ Future<void> startPairingFlow(
   // already paired never come through here.
   try {
     final Future<TrustedDevice> done;
-    if (session.verifiedByQr) {
+    if (session.verifiedByQr || !requireCode) {
       var cancelled = false;
       showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (c) => _WaitingForAccept(
           who: peerName ?? 'the other device',
-          code: session.code,
-          verifiedByQr: true,
+          code: requireCode ? session.code : null,
+          verifiedByQr: session.verifiedByQr,
           onCancel: () {
             cancelled = true;
             session.cancel();
@@ -137,7 +139,9 @@ Future<TransferJob?> sendToNearbyFlow(
   NearbyDevice n,
   List<SendSource> files,
 ) async {
-  final engine = AppScope.of(context).engine;
+  final scope = AppScope.of(context);
+  final engine = scope.engine;
+  final requireCode = scope.settings.requireCodeCheck;
   final t = n.trusted;
   if (t != null && t.isTrusted && !n.fingerprintMismatch) {
     return engine.send(t, files, host: n.host, port: n.port);
@@ -147,21 +151,22 @@ Future<TransferJob?> sendToNearbyFlow(
     who: n.name,
     problemTitle: 'Not sent',
     unreachable: 'Could not connect to ${n.name}.',
+    requireCode: requireCode,
     start: (confirmCode) =>
         engine.sendToNearby(n, files, confirmCode: confirmCode),
   );
 }
 
-/// C2: runs [start] (a send to a device that is not paired) with the
-/// "same code?" question in between. Shared by "send to nearby" and
-/// "pair again and send".
+/// Runs [start] (a send to a new device). When [requireCode] is true (off by
+/// default), asks the sender to compare the 16-digit code before sending.
 Future<TransferJob?> runCodeCheckedSend(
   BuildContext context, {
   required String who,
   required String problemTitle,
   required String unreachable,
+  bool requireCode = false,
   required Future<TransferJob> Function(
-    Future<bool> Function(String code) confirmCode,
+    Future<bool> Function(String code)? confirmCode,
   )
   start,
 }) async {
@@ -205,7 +210,7 @@ Future<TransferJob?> runCodeCheckedSend(
 
   showWaiting();
   try {
-    final job = await start(confirmCode);
+    final job = await start(requireCode ? confirmCode : null);
     if (cancelled) {
       job.cancel();
       return null;

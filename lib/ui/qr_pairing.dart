@@ -51,7 +51,7 @@ Future<void> showMyQr(BuildContext context) async {
                   ),
                   const SizedBox(height: IdSpacing.sm),
                   const Text(
-                    'On the other device open Connect > Scan QR code. '
+                    'On the other device tap "Can\'t see your device?" > Scan QR code. '
                     'You will still be asked to approve here.',
                     textAlign: TextAlign.center,
                   ),
@@ -174,7 +174,7 @@ class _ScanScreenState extends State<_ScanScreen> {
           child: Text(
             _hint ??
                 'Point the camera at the QR code shown on the other device '
-                    '(Connect > Show my QR code, or its Fast direct code).',
+                    '("Can\'t see your device?" > Show QR code).',
             textAlign: TextAlign.center,
           ),
         ),

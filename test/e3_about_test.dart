@@ -47,15 +47,15 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('E3: version, build, key, licences, and no GitHub references', (
+  testWidgets('E3: version, build, licences, and no key dump or GitHub leaks', (
     t,
   ) async {
     await pump(t, () async => '27');
-    expect(find.text('Isekai Drop $kAppVersion'), findsOneWidget);
+    expect(find.text('Version $kAppVersion'), findsOneWidget);
     expect(find.text('Build 27'), findsOneWidget);
     expect(
-      find.textContaining(engine.myFingerprint.substring(0, 8)),
-      findsWidgets,
+      find.textContaining(engine.myFingerprint),
+      findsNothing,
     );
     // Privacy scrub: zero GitHub links or update instructions inside the app.
     expect(find.textContaining('github'), findsNothing);

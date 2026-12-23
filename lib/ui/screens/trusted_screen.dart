@@ -4,7 +4,6 @@ import '../../engine/transfer_engine.dart';
 import '../app_scope.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
-import '../widgets/device_widgets.dart';
 
 class TrustedDevicesScreen extends StatelessWidget {
   const TrustedDevicesScreen({super.key});
@@ -244,9 +243,7 @@ class TrustedDevicesScreen extends StatelessWidget {
               const EmptyLine(
                 icon: Icons.shield_outlined,
                 text: 'No trusted devices yet',
-                info:
-                    'Devices you pair and approve will appear here. '
-                    'Pair one in the Connect tab.',
+                info: 'Devices you send to or accept will appear here.',
               ),
             for (final d in engine.trustedDevices)
               Card(
@@ -268,27 +265,14 @@ class TrustedDevicesScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: IdSpacing.xs),
-                      Text(platformLabel(d.platform)),
-                      TrustBadge(trust: trustOf(d)),
                       Text(
-                        'Key: ${shortFingerprint(d.fingerprint)}',
+                        platformLabel(d.platform),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       Text(
-                        'Paired: ${formatTime(d.createdAt.toLocal())}',
+                        'Added: ${formatTime(d.createdAt.toLocal())}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      Text(
-                        'Last change: ${formatTime(d.updatedAt.toLocal())}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      if (d.status == TrustStatus.trusted)
-                        const Padding(
-                          padding: EdgeInsets.only(top: IdSpacing.xs),
-                          child: Text(
-                            'Paired before this version: tap "Check code" to mark it Verified.',
-                          ),
-                        ),
                       if (d.status == TrustStatus.identityChanged)
                         Padding(
                           padding: EdgeInsets.only(top: IdSpacing.xs),
@@ -406,7 +390,6 @@ class TrustedDevicesScreen extends StatelessWidget {
                     leading: Icon(platformIcon(b.platform)),
                     title: Text(b.name),
                     subtitle: Text(
-                      'Key: ${shortFingerprint(b.fingerprint)}\n'
                       'Blocked: ${formatTime(b.blockedAt.toLocal())}',
                     ),
                     trailing: TextButton(

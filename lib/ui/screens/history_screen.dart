@@ -93,126 +93,139 @@ class HistoryScreen extends StatelessWidget {
                 info: 'Finished transfers will be listed here.',
               ),
             for (final t in list)
-              Card(
-                child: ExpansionTile(
-                  minTileHeight: IdLayout.minTouchTarget,
-                  leading: Icon(
-                    t.direction == HistoryDirection.sent
-                        ? Icons.north_east
-                        : Icons.south_west,
-                  ),
-                  title: isDesktop
-                      ? Row(
+              GestureDetector(
+                onSecondaryTapDown: isDesktop
+                    ? (details) => _showHistoryMenu(
+                        context,
+                        details.globalPosition,
+                        t,
+                        history,
+                      )
+                    : null,
+                child: Card(
+                  child: ExpansionTile(
+                    minTileHeight: IdLayout.minTouchTarget,
+                    leading: Icon(
+                      t.direction == HistoryDirection.sent
+                          ? Icons.north_east
+                          : Icons.south_west,
+                    ),
+                    title: isDesktop
+                        ? Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: IdSpacing.sm),
+                              Text(
+                                formatTime(t.createdAt.toLocal()),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          )
+                        : Text(
+                            '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
+                          ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Expanded(
+                            Icon(
+                              _outcomeIcon(t.outcome),
+                              size: 16,
+                              color: _outcomeColor(context, t.outcome),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
                               child: Text(
-                                '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                '${_outcome(t.outcome)} - ${formatCount(t.fileCount, 'file')}, ${formatBytes(t.totalBytes)}',
                               ),
                             ),
-                            const SizedBox(width: IdSpacing.sm),
-                            Text(
-                              formatTime(t.createdAt.toLocal()),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
                           ],
-                        )
-                      : Text(
-                          '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
                         ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                        if (!isDesktop) Text(formatTime(t.createdAt.toLocal())),
+                      ],
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(
+                      IdSpacing.md,
+                      0,
+                      IdSpacing.md,
+                      IdSpacing.md,
+                    ),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            _outcomeIcon(t.outcome),
-                            size: 16,
-                            color: _outcomeColor(context, t.outcome),
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              '${_outcome(t.outcome)} - ${formatCount(t.fileCount, 'file')}, ${formatBytes(t.totalBytes)}',
+                      if (t.message != null) Text(t.message!),
+                      Text('Moved: ${formatBytes(t.bytesDone)}'),
+                      if (t.resumedBytes > 0)
+                        Text(
+                          'Continued an earlier attempt: ${formatBytes(t.resumedBytes)} were already there.',
+                        ),
+                      if (t.destination != null)
+                        Text('Saved to: ${t.destination}'),
+                      if (showNames && t.fileNames.isNotEmpty) ...[
+                        const SizedBox(height: IdSpacing.xs),
+                        for (final n in t.fileNames.take(20))
+                          Text('- $n', overflow: TextOverflow.ellipsis),
+                        if (t.fileNames.length > 20)
+                          Text('...and ${t.fileNames.length - 20} more'),
+                      ],
+                      // D4: the folder received files went to.
+                      if (t.direction == HistoryDirection.received &&
+                          t.destination != null &&
+                          savedFileActions.canOpen)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(
+                                0,
+                                IdLayout.minTouchTarget,
+                              ),
                             ),
+                            onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              if (!await savedFileActions.openFolder(
+                                t.destination!,
+                              )) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'The folder could not be opened.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.folder_open),
+                            label: const Text('Show folder'),
                           ),
-                        ],
-                      ),
-                      if (!isDesktop) Text(formatTime(t.createdAt.toLocal())),
-                    ],
-                  ),
-                  childrenPadding: const EdgeInsets.fromLTRB(
-                    IdSpacing.md,
-                    0,
-                    IdSpacing.md,
-                    IdSpacing.md,
-                  ),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (t.message != null) Text(t.message!),
-                    Text('Moved: ${formatBytes(t.bytesDone)}'),
-                    if (t.resumedBytes > 0)
-                      Text(
-                        'Continued an earlier attempt: ${formatBytes(t.resumedBytes)} were already there.',
-                      ),
-                    if (t.destination != null)
-                      Text('Saved to: ${t.destination}'),
-                    if (showNames && t.fileNames.isNotEmpty) ...[
-                      const SizedBox(height: IdSpacing.xs),
-                      for (final n in t.fileNames.take(20))
-                        Text('- $n', overflow: TextOverflow.ellipsis),
-                      if (t.fileNames.length > 20)
-                        Text('...and ${t.fileNames.length - 20} more'),
-                    ],
-                    // D4: the folder received files went to.
-                    if (t.direction == HistoryDirection.received &&
-                        t.destination != null &&
-                        savedFileActions.canOpen)
+                        ),
                       Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: Alignment.centerRight,
                         child: TextButton.icon(
                           style: TextButton.styleFrom(
-                            minimumSize: const Size(0, IdLayout.minTouchTarget),
+                            foregroundColor: idStatus(context).danger,
                           ),
                           onPressed: () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            if (!await savedFileActions.openFolder(
-                              t.destination!,
+                            if (await _ask(
+                              context,
+                              'Delete this entry?',
+                              'Only the history entry is removed. Your files are not deleted.',
                             )) {
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'The folder could not be opened.',
-                                  ),
-                                ),
-                              );
+                              await history.remove(t.id);
                             }
                           },
-                          icon: const Icon(Icons.folder_open),
-                          label: const Text('Show folder'),
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Delete entry'),
                         ),
                       ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: idStatus(context).danger,
-                        ),
-                        onPressed: () async {
-                          if (await _ask(
-                            context,
-                            'Delete this entry?',
-                            'Only the history entry is removed. Your files are not deleted.',
-                          )) {
-                            await history.remove(t.id);
-                          }
-                        },
-                        icon: const Icon(Icons.delete_outline),
-                        label: const Text('Delete entry'),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             if (list.isNotEmpty && !isDesktop) ...[
@@ -239,6 +252,46 @@ class HistoryScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _showHistoryMenu(
+    BuildContext context,
+    Offset position,
+    HistoryEntry t,
+    HistoryStore history,
+  ) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+    final canOpen =
+        t.direction == HistoryDirection.received &&
+        t.destination != null &&
+        savedFileActions.canOpen;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(position.dx, position.dy, 0, 0),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (canOpen)
+          const PopupMenuItem(value: 'open', child: Text('Open file')),
+        if (canOpen)
+          const PopupMenuItem(
+            value: 'folder',
+            child: Text('Show in File Explorer'),
+          ),
+        const PopupMenuItem(value: 'remove', child: Text('Remove')),
+      ],
+    );
+    if (!context.mounted || action == null) return;
+    if (action == 'open' && t.destination != null) {
+      await savedFileActions.open(t.destination!);
+    } else if (action == 'folder' && t.destination != null) {
+      await savedFileActions.openFolder(t.destination!);
+    } else if (action == 'remove') {
+      await history.remove(t.id);
+    }
   }
 
   static String _outcome(HistoryOutcome o) => switch (o) {

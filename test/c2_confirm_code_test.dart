@@ -108,13 +108,14 @@ void main() {
       expect(b.engine.trustedDevices, isEmpty);
     });
 
-    test('C2: without a code check an unpaired send is refused', () async {
+    test('C2: without a code check an unpaired send accepts quietly', () async {
       final f = await randomFile(files, 'x.bin', 100);
-      await expectLater(
-        a.engine.sendToNearby(nearbyOf(b), [FileSendSource(f)]),
-        throwsA(isA<PairingException>()),
+      b.engine.debugAutoDecide = (_) async => true;
+      final job = await waitDone(
+        await a.engine.sendToNearby(nearbyOf(b), [FileSendSource(f)]),
       );
-      expect(b.inboxNames(), isEmpty);
+      expect(job.state, JobState.completed, reason: job.message);
+      expect(b.inboxNames(), ['x.bin']);
     });
 
     test(

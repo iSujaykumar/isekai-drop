@@ -227,31 +227,18 @@ void main() {
       peerVerified: verified,
     );
 
-    testWidgets('D3: the question offers "Always allow" for verified only', (
+    testWidgets('D3: incoming sheet stays clean without inline always-allow checkbox', (
       t,
     ) async {
       final e = (await t.runAsync(engine))!;
       await shell(t, e);
-      final plain = req(false);
-      final a1 = e.debugAsk(plain);
+      final r = req(true);
+      final a1 = e.debugAsk(r);
       await t.pumpAndSettle();
       expect(find.text('Always allow this device'), findsNothing);
-      await t.tap(find.byKey(const ValueKey('request-decline')));
-      await t.pumpAndSettle();
-      expect(await a1, isFalse);
-
-      final r = req(true);
-      final a2 = e.debugAsk(r);
-      await t.pumpAndSettle();
-      expect(find.text('Always allow this device'), findsOneWidget);
-      final box = t.getSize(find.byKey(const ValueKey('request-always')));
-      expect(box.height, greaterThanOrEqualTo(48));
-      await t.tap(find.text('Always allow this device'));
-      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('request-accept')));
       await t.pumpAndSettle();
-      expect(await a2, isTrue);
-      expect(r.alwaysAllow, isTrue);
+      expect(await a1, isTrue);
     });
 
     testWidgets('D3: Trusted devices can turn "Always allow" off', (t) async {

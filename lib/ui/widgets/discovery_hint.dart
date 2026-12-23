@@ -5,12 +5,11 @@ import 'package:flutter/material.dart';
 import '../../engine/transfer_engine.dart';
 import '../qr_pairing.dart';
 import '../theme/design_tokens.dart';
+import '../ui_env.dart';
 import 'common.dart';
-import 'radar.dart';
 
-/// 0.11.0 (spec B9): while no device is found, a pulsing radar line; after
-/// [hintAfter] a short hint card with 3 steps and "Scan QR" / "Search
-/// again" buttons.
+/// While no device is found, a calm searching line; after [hintAfter],
+/// a short hint with "Scan QR" / "Search again" actions.
 class DiscoveryHint extends StatefulWidget {
   const DiscoveryHint({
     super.key,
@@ -57,11 +56,24 @@ class _DiscoveryHintState extends State<DiscoveryHint> {
   @override
   Widget build(BuildContext context) {
     final e = widget.engine;
+    final animate =
+        UiEnv.of(context).animations &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     final line = EmptyLine(
-      leading: const SearchingRadar(),
+      leading: animate
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              Icons.wifi_find_rounded,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
       text: e.scanning
           ? 'Searching this network...'
-          : (e.discoveryError ?? 'Looking for devices...'),
+          : (e.discoveryError ?? 'Looking for nearby devices...'),
     );
     if (!_showHint || e.scanning) return line;
     final theme = Theme.of(context);

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../engine/transfer_engine.dart';
@@ -8,7 +6,6 @@ import 'common.dart';
 
 DisplayTrust trustOfNearby(NearbyDevice d) {
   final t = d.trusted;
-  // 0.11.2: same name as a paired device, other key: label only.
   if (t == null) {
     return d.looksLikePaired != null
         ? DisplayTrust.identityChanged
@@ -25,339 +22,186 @@ DisplayTrust trustOf(TrustedDevice d) => switch (d.status) {
   TrustStatus.revoked => DisplayTrust.revoked,
 };
 
-/// This device's address and key, so the other device can connect by hand.
-class ThisDeviceCard extends StatefulWidget {
-  const ThisDeviceCard({super.key, required this.engine});
-
-  final TransferEngine engine;
-
-  @override
-  State<ThisDeviceCard> createState() => _ThisDeviceCardState();
-}
-
-class _ThisDeviceCardState extends State<ThisDeviceCard> {
-  late Future<List<String>> _addrs = widget.engine.localAddresses();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final engine = widget.engine;
-    return SectionCard(
-      title: 'This device: ${engine.myName}',
-      trailing: IconButton(
-        tooltip: 'Refresh address',
-        onPressed: () => setState(() {
-          _addrs = engine.localAddresses();
-        }),
-        icon: const Icon(Icons.refresh),
-      ),
-      child: FutureBuilder<List<String>>(
-        future: _addrs,
-        builder: (context, snap) {
-          final port = engine.listeningPort;
-          final addrs = snap.data ?? const <String>[];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (engine.startError != null)
-                Text(
-                  engine.startError!,
-                  style: TextStyle(color: idStatus(context).danger),
-                )
-              else if (port == null)
-                const Text('Starting...')
-              else if (snap.connectionState != ConnectionState.done)
-                const Text('Finding this device\'s address...')
-              else if (addrs.isEmpty)
-                Text(
-                  'No network found. Connect to Wi-Fi or a hotspot.',
-                  style: TextStyle(color: idStatus(context).warning),
-                )
-              else ...[
-                const Text('Address the other device can type:'),
-                for (final a in addrs)
-                  SelectableText(
-                    '$a   port $port',
-                    style: const TextStyle(
-                      fontSize: IdTypeSizes.title,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
-              const SizedBox(height: IdSpacing.xs),
-              Text(
-                'Key fingerprint: ${shortFingerprint(engine.myFingerprint)}',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
+/// Crisp nearby device tile: platform icon, friendly name, subtle online dot,
+/// and a warning icon only if a previously trusted device's key changed.
 class NearbyTile extends StatelessWidget {
-  const NearbyTile({super.key, required this.device, required this.onTap});
-
-  final NearbyDevice device;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final trust = trustOfNearby(device);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      minTileHeight: IdLayout.minTouchTarget,
-      leading: Icon(platformIcon(device.platform)),
-      title: Text(device.name),
-      subtitle: TrustBadge(trust: trust),
-      trailing: Text(switch (trust) {
-        DisplayTrust.verified || DisplayTrust.trusted => 'Send',
-        DisplayTrust.unknown => 'Pair',
-        // Blocked: the only way back is pairing again and comparing the code.
-        DisplayTrust.identityChanged || DisplayTrust.revoked => 'Pair again',
-      }, style: const TextStyle(fontWeight: FontWeight.w700)),
-      onTap: onTap,
-    );
-  }
-}
-
-/// Portal rings when they fit; otherwise the same list as before.
-class NearbyDevicesView extends StatelessWidget {
-  const NearbyDevicesView({
+  const NearbyTile({
     super.key,
-    required this.devices,
+    required this.device,
     required this.onTap,
-    required this.onSend,
+    this.sending = false,
   });
-
-  final List<NearbyDevice> devices;
-  final void Function(NearbyDevice device) onTap;
-  final VoidCallback onSend;
-
-  @override
-  Widget build(BuildContext context) {
-    if (devices.isEmpty) return const SizedBox.shrink();
-    return LayoutBuilder(
-      builder: (context, box) {
-        final scale = MediaQuery.textScalerOf(context).scale(1);
-        final portal = _portalSize(box.maxWidth, devices.length, scale);
-        if (portal == null) {
-          return Column(
-            children: [
-              for (final d in devices)
-                NearbyTile(device: d, onTap: () => onTap(d)),
-            ],
-          );
-        }
-        return _Portal(
-          size: portal,
-          devices: devices,
-          onTap: onTap,
-          onSend: onSend,
-        );
-      },
-    );
-  }
-
-  /// Null when circles would clip (narrow, large text, or many devices).
-  static double? _portalSize(double width, int count, double scale) {
-    if (count == 0 || count > 4 || scale > 1.2 || width < 360) return null;
-    const box = 124.0;
-    final side = width.clamp(360.0, 440.0);
-    final maxR = side / 2 - box / 2 - 4;
-    if (maxR < 100) return null;
-    return side;
-  }
-}
-
-class _Portal extends StatelessWidget {
-  const _Portal({
-    required this.size,
-    required this.devices,
-    required this.onTap,
-    required this.onSend,
-  });
-
-  final double size;
-  final List<NearbyDevice> devices;
-  final void Function(NearbyDevice device) onTap;
-  final VoidCallback onSend;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    final n = devices.length;
-    const box = 124.0;
-    final radius = size / 2 - box / 2 - 6;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: Size.square(size),
-            painter: _RingPainter(
-              ring: IdColors.ring(b),
-              border: IdColors.glassBorder(b),
-            ),
-          ),
-          Semantics(
-            button: true,
-            label: 'You',
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onSend,
-                child: Container(
-                  width: 84,
-                  height: 84,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: b == Brightness.dark
-                        ? IdColors.darkSurfaceRaised
-                        : IdColors.lightSurface,
-                    border: Border.all(
-                      color: b == Brightness.dark
-                          ? IdColors.accentBlue
-                          : IdColors.linkLight,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Text(
-                    'YOU',
-                    style: TextStyle(
-                      fontFamily: IdFonts.display,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      letterSpacing: 1.0,
-                      color: b == Brightness.dark
-                          ? IdColors.darkOnSurface
-                          : IdColors.lightOnSurface,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          for (var i = 0; i < n; i++)
-            _placed(
-              i,
-              n,
-              radius,
-              box,
-              _DeviceBubble(device: devices[i], onTap: () => onTap(devices[i])),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _placed(int i, int n, double radius, double box, Widget child) {
-    final angle = -math.pi / 2 + (2 * math.pi * i / n);
-    final dx = math.cos(angle) * radius;
-    final dy = math.sin(angle) * radius;
-    return Transform.translate(
-      offset: Offset(dx, dy),
-      child: SizedBox(width: box, height: box, child: child),
-    );
-  }
-}
-
-class _DeviceBubble extends StatelessWidget {
-  const _DeviceBubble({required this.device, required this.onTap});
 
   final NearbyDevice device;
   final VoidCallback onTap;
+  final bool sending;
 
   @override
   Widget build(BuildContext context) {
     final trust = trustOfNearby(device);
+    final warn =
+        trust == DisplayTrust.identityChanged || trust == DisplayTrust.revoked;
     final b = Theme.of(context).brightness;
-    final linked = trust.canSend;
-    return Semantics(
-      button: true,
-      label: '${device.name}, ${trust.label}',
-      excludeSemantics: true,
+    final scheme = Theme.of(context).colorScheme;
+    final accent = b == Brightness.dark
+        ? IdColors.accentBlue
+        : IdColors.linkLight;
+    final status = idStatus(context);
+
+    return Material(
+      color: IdGlass.inner(b),
+      borderRadius: BorderRadius.circular(IdRadii.card),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
+        key: ValueKey('nearby-device-${device.deviceId}'),
         onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: IdColors.deviceFill(b),
-                border: Border.all(
-                  color: linked ? idStatus(context).success : IdColors.ring(b),
-                  width: linked ? 1.5 : 1.0,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: IdSpacing.md,
+            vertical: 14,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: (warn ? status.danger : accent).withValues(
+                    alpha: b == Brightness.dark ? 0.16 : 0.10,
+                  ),
+                  borderRadius: BorderRadius.circular(IdRadii.sm),
+                ),
+                child: Icon(
+                  platformIcon(device.platform),
+                  color: warn ? status.danger : accent,
+                  size: 22,
                 ),
               ),
-              child: Icon(
-                platformIcon(device.platform),
-                size: 26,
-                color: Theme.of(context).colorScheme.onSurface,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            device.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        if (warn) ...[
+                          const SizedBox(width: 6),
+                          Tooltip(
+                            message: trust == DisplayTrust.identityChanged
+                                ? 'Device key changed — tap to review'
+                                : 'Blocked device',
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 17,
+                              color: status.danger,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: warn ? status.danger : IdColors.ready(b),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            warn
+                                ? (trust == DisplayTrust.identityChanged
+                                      ? 'Key changed'
+                                      : 'Blocked')
+                                : platformLabel(device.platform),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              device.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: IdFonts.body,
-                fontWeight: FontWeight.w500,
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            TrustBadge(trust: trust),
-          ],
+              const SizedBox(width: IdSpacing.sm),
+              if (sending)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: warn ? status.danger : scheme.onSurfaceVariant,
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.ring, required this.border});
+/// Responsive grid/list of nearby devices with zero radar clutter.
+class NearbyDevicesView extends StatelessWidget {
+  const NearbyDevicesView({
+    super.key,
+    required this.devices,
+    required this.onTap,
+  });
 
-  final Color ring;
-  final Color border;
+  final List<NearbyDevice> devices;
+  final void Function(NearbyDevice device) onTap;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(
-      c,
-      size.width * 0.46,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = border,
-    );
-    canvas.drawCircle(
-      c,
-      size.width * 0.34,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = ring,
+  Widget build(BuildContext context) {
+    if (devices.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final twoCol = box.maxWidth >= 560 && devices.length >= 2;
+        if (!twoCol) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < devices.length; i++) ...[
+                NearbyTile(device: devices[i], onTap: () => onTap(devices[i])),
+                if (i < devices.length - 1)
+                  const SizedBox(height: IdSpacing.sm),
+              ],
+            ],
+          );
+        }
+        final tileW = (box.maxWidth - IdSpacing.sm) / 2;
+        return Wrap(
+          spacing: IdSpacing.sm,
+          runSpacing: IdSpacing.sm,
+          children: [
+            for (final d in devices)
+              SizedBox(
+                width: tileW,
+                child: NearbyTile(device: d, onTap: () => onTap(d)),
+              ),
+          ],
+        );
+      },
     );
   }
-
-  @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.ring != ring || old.border != border;
 }

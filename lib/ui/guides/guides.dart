@@ -54,8 +54,8 @@ const guidePhoneHotspot = Guide(
       'Open Isekai Drop. If macOS asks to allow finding devices on the local network, click Allow.',
     ]),
     GuideSection('Then', [
-      'On either device open Connect. The other device should appear under "Found automatically". If not, scan its QR code or type its address.',
-      'Tap the device, then tap Accept on the other one. Comparing the 16-digit code is optional (see Privacy).',
+      'On either device open Send. The other device should appear automatically. If not, tap "Can\'t see your device?" to scan a QR code or share a browser link.',
+      'Tap the device, then tap Accept on the other one.',
     ]),
   ],
   notes: [
@@ -80,11 +80,11 @@ const guideWindowsHotspot = Guide(
     GuideSection('On the Android phone', [
       'Open Settings > Wi-Fi and join the PC\'s hotspot name with its password.',
       'If Android says "No internet", choose to stay connected.',
-      'Open Isekai Drop and go to Connect.',
+      'Open Isekai Drop on the Send tab.',
     ]),
     GuideSection('Then', [
-      'The PC should appear under "Found automatically". If not, scan the QR code shown on the PC or type its address (often 192.168.137.1).',
-      'Tap the device, then tap Accept on the other one. Comparing the 16-digit code is optional (see Privacy).',
+      'The PC should appear automatically. If not, tap "Can\'t see your device?" to scan its QR code.',
+      'Tap the device, then tap Accept on the other one.',
     ]),
   ],
   notes: [
@@ -111,7 +111,6 @@ const guideLocalNetwork = Guide(
       'When Windows Defender Firewall asks, allow Isekai Drop.',
       'If you blocked it: Settings > Privacy & security > Windows Security > Firewall > Allow an app through firewall > tick Isekai Drop.',
       'A new hotspot is usually a "Public" network - allow Public too, or set that network to Private.',
-      'Not sure? Settings > Diagnostics > Check Windows Firewall shows whether it is blocked (it only reads the rules).',
     ]),
     GuideSection('Android', [
       'No permission is needed for normal Wi-Fi or a phone hotspot.',
@@ -145,10 +144,8 @@ const guideNotFound = Guide(
   sections: [
     GuideSection('Try in this order', [
       'Make sure both devices are on the same Wi-Fi or hotspot.',
-      'Open Connect on both devices and wait 5 seconds.',
-      'Tap "Search this network": it asks every address on your Wi-Fi or hotspot directly. This works even where the router blocks discovery.',
-      'Scan the other device\'s QR code (Connect > Show my QR code on the other device).',
-      'Or type the address and port shown on the other device.',
+      'Keep Isekai Drop open on both devices and wait a few seconds.',
+      'Tap "Can\'t see your device?" to search your network, scan a QR code, or share a download link to any browser.',
       'Guest or office Wi-Fi often blocks devices from seeing each other. Use a hotspot instead.',
       'Check the firewall / local network permission (see that guide).',
     ]),
